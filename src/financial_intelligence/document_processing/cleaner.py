@@ -59,6 +59,9 @@ def _clean_text(
         for line in text.split("\n")
     )
 
+    # Normalize excessive horizontal whitespace
+    text = re.sub(r"[ \t]{3,}", "  ", text)
+
     # Normalize excessive blank lines
     text = re.sub(r"\n{3,}", "\n\n", text)
 
