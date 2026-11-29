@@ -1,0 +1,52 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Virtual environment
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Source documents
+data/raw/*
+
+# Generated data
+data/processed/*
+data/datasets/*
+
+# Training artifacts
+artifacts/adapters/*
+artifacts/checkpoints/*
+
+# Model files
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Keep empty directories
+!.gitkeep
