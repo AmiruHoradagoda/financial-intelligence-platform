@@ -22,3 +22,8 @@ class DocumentChunk(BaseModel):
     @property
     def char_count(self) -> int:
         return len(self.text)
+
+class ConceptExplanation(BaseModel):
+    concept: str
+    definition: str
+    example: str
