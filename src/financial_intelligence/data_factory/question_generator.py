@@ -1,6 +1,7 @@
 import json
 import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from financial_intelligence.data_factory.models import (
     GeneratedQuestion,
@@ -119,20 +120,46 @@ def run_batch_pipeline(
     Processes all chunks with incremental JSONL checkpointing (resume support)
     and Dead-Letter Queue (DLQ) logging for any chunk that completely fails.
     """
+    if num_questions <= 0:
+        raise ValueError("Number of questions must be positive")
+
     out_file = Path(output_path)
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
-    processed_chunks: set[str] = set()
+    saved_records: list[dict] = []
+    records_by_chunk: dict[str, list[dict]] = {}
     if out_file.exists():
         with out_file.open("r", encoding="utf-8") as f:
             for line in f:
                 if line.strip():
                     data = json.loads(line)
-                    processed_chunks.add(data["chunk_id"])
+                    saved_records.append(data)
+                    records_by_chunk.setdefault(data["chunk_id"], []).append(data)
 
     for chunk in chunks:
-        if chunk.chunk_id in processed_chunks:
-            continue
+        existing = records_by_chunk.get(chunk.chunk_id, [])
+        if len(existing) == num_questions:
+            try:
+                saved_questions = [
+                    GeneratedQuestion.model_validate(record) for record in existing
+                ]
+                batch = QuestionBatch(questions=[
+                    QuestionDraft(
+                        question=question.question,
+                        category=question.category,
+                        evidence=question.evidence,
+                    )
+                    for question in saved_questions
+                ])
+                valid_items, errors = _filter_valid_questions(
+                    batch, chunk.text, chunk.metadata.company_name
+                )
+                unique_ids = {question.question_id for question in saved_questions}
+                if len(unique_ids) == num_questions and len(valid_items) == num_questions and not errors:
+                    continue
+            except ValueError:
+                # Regenerate records that no longer satisfy the question schema.
+                pass
 
         try:
             questions = generate_questions(
@@ -142,9 +169,27 @@ def run_batch_pipeline(
                 num_questions=num_questions,
             )
 
-            with out_file.open("a", encoding="utf-8") as f:
-                for q in questions:
-                    f.write(q.model_dump_json() + "\n")
+            # Replace partial records only after a complete batch is generated.
+            new_records = [question.model_dump(mode="json") for question in questions]
+            checkpoint = [
+                record for record in saved_records
+                if record["chunk_id"] != chunk.chunk_id
+            ] + new_records
+            checkpoint_path = None
+            try:
+                with NamedTemporaryFile(
+                    mode="w", encoding="utf-8", dir=out_file.parent,
+                    prefix=f"{out_file.name}.", suffix=".tmp", delete=False,
+                ) as checkpoint_file:
+                    checkpoint_path = Path(checkpoint_file.name)
+                    for record in checkpoint:
+                        checkpoint_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+                checkpoint_path.replace(out_file)
+            finally:
+                if checkpoint_path is not None:
+                    checkpoint_path.unlink(missing_ok=True)
+            saved_records = checkpoint
+            records_by_chunk[chunk.chunk_id] = new_records
 
         except Exception as e:
             dlq_file = Path(dlq_path)

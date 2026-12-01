@@ -165,7 +165,7 @@ def test_log_failed_chunk_to_dlq(chunk, tmp_path):
     dlq = tmp_path / "errors" / "dlq.jsonl"
     following_chunk = chunk.model_copy(update={"chunk_id": "test_chunk_0002"})
     llm = Mock()
-    llm.generate_structured.side_effect = [RuntimeError("Model unavailable")] * 3 + [make_batch()]
+    llm.generate_structured.side_effect = [ValueError("Model unavailable")] * 3 + [make_batch()]
 
     run_batch_pipeline(
         [chunk, following_chunk], llm, str(output), str(dlq), num_questions=10
@@ -177,3 +177,48 @@ def test_log_failed_chunk_to_dlq(chunk, tmp_path):
     assert "Model unavailable" in failures[0]["error"]
     assert read_records(output) == saved_records(following_chunk)
     assert llm.generate_structured.call_count == 4
+
+
+def test_resume_preserves_other_chunks(chunk, tmp_path):
+    output = tmp_path / "questions.jsonl"
+    dlq = tmp_path / "dlq.jsonl"
+    completed = chunk.model_copy(update={"chunk_id": "completed_chunk"})
+    write_records(output, saved_records(completed) + saved_records(chunk, count=1))
+    llm = Mock()
+    llm.generate_structured.return_value = make_batch()
+
+    run_batch_pipeline([completed, chunk, chunk], llm, str(output), str(dlq))
+
+    llm.generate_structured.assert_called_once()
+    assert read_records(output) == saved_records(completed) + saved_records(chunk)
+    assert not dlq.exists()
+
+
+def test_failed_resume_preserves_partial_records(chunk, tmp_path):
+    output = tmp_path / "questions.jsonl"
+    dlq = tmp_path / "dlq.jsonl"
+    write_records(output, saved_records(chunk, count=1))
+    original = output.read_bytes()
+    llm = Mock()
+    llm.generate_structured.side_effect = ValueError("Invalid model response")
+
+    run_batch_pipeline([chunk], llm, str(output), str(dlq))
+
+    assert output.read_bytes() == original
+    assert llm.generate_structured.call_count == 3
+    assert read_records(dlq)[0]["chunk_id"] == chunk.chunk_id
+
+
+def test_regenerate_saved_batch_with_duplicate_ids(chunk, tmp_path):
+    output = tmp_path / "questions.jsonl"
+    dlq = tmp_path / "dlq.jsonl"
+    records = saved_records(chunk)
+    records[1]["question_id"] = records[0]["question_id"]
+    write_records(output, records)
+    llm = Mock()
+    llm.generate_structured.return_value = make_batch()
+
+    run_batch_pipeline([chunk], llm, str(output), str(dlq))
+
+    llm.generate_structured.assert_called_once()
+    assert read_records(output) == saved_records(chunk)
