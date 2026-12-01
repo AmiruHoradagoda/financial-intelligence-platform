@@ -29,8 +29,8 @@ def generate_questions(
     max_retries: int = 3,
 ) -> list[GeneratedQuestion]:
     """
-    Generates and validates questions for a single chunk with error-feedback retries
-    and item-level quarantine so partial batches succeed without crashing.
+    Generate exactly the requested number of valid questions
+    using bounded retries and validation feedback.
     """
     if num_questions <= 0:
         raise ValueError("Number of questions must be positive")
@@ -65,11 +65,19 @@ def generate_questions(
                 company_name=company_name,
             )
 
-            if len(valid_items) > len(best_valid_items):
+            if len(valid_items) == num_questions:
+                best_valid_items = valid_items
+                break
+
+            if len(best_valid_items) < len(valid_items) < num_questions:
                 best_valid_items = valid_items
 
-            if len(valid_items) == num_questions:
-                break
+            errors.append(
+                f"Expected {num_questions} valid questions, "
+                f"received {len(valid_items)}."
+            )
+
+            last_error = "; ".join(errors)
             if len(valid_items) != num_questions:
                 errors.append(
                     f"Expected {num_questions} valid questions, "
@@ -77,7 +85,7 @@ def generate_questions(
             )
             last_error = "; ".join(errors)
 
-        except Exception as e:
+        except ValueError as e:
             last_error = str(e)
 
     if len(best_valid_items) != num_questions:
