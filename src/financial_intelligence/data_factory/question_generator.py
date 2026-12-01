@@ -79,12 +79,6 @@ def generate_questions(
             )
 
             last_error = "; ".join(errors)
-            if len(valid_items) != num_questions:
-                errors.append(
-                    f"Expected {num_questions} valid questions, "
-                    f"received {len(valid_items)}."
-            )
-            last_error = "; ".join(errors)
 
         except ValueError as e:
             last_error = str(e)
