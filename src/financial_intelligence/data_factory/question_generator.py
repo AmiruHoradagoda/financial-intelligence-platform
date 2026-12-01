@@ -1,23 +1,23 @@
+import json
 import re
-from financial_intelligence.data_factory.models import (
-    QuestionBatch,
-    GeneratedQuestion,
-)
+from pathlib import Path
 
+from financial_intelligence.data_factory.models import (
+    GeneratedQuestion,
+    QuestionBatch,
+    QuestionDraft,
+)
 from financial_intelligence.data_factory.prompts import (
     build_question_prompt,
 )
-
 from financial_intelligence.document_processing.models import (
     DocumentChunk,
 )
-
-from financial_intelligence.utils.llm_client import (
-    GeminiClient,
-)
-
 from financial_intelligence.utils.config import (
     QUESTION_MODEL,
+)
+from financial_intelligence.utils.llm_client import (
+    GeminiClient,
 )
 
 
@@ -26,139 +26,200 @@ def generate_questions(
     llm: GeminiClient,
     model: str = QUESTION_MODEL,
     num_questions: int = 10,
+    max_retries: int = 3,
 ) -> list[GeneratedQuestion]:
-
+    """
+    Generates and validates questions for a single chunk with error-feedback retries
+    and item-level quarantine so partial batches succeed without crashing.
+    """
     if num_questions <= 0:
-        raise ValueError(
-            "Number of questions must be positive"
-        )
+        raise ValueError("Number of questions must be positive")
 
-    prompt = build_question_prompt(
+    base_prompt = build_question_prompt(
         chunk=chunk.model_dump(mode="json"),
         num_questions=num_questions,
     )
-    # Read the company name from the validated chunk metadata.
     company_name = chunk.metadata.company_name
+    last_error = ""
+    best_valid_items: list[QuestionDraft] = []
 
-    # Allow two total attempts when generation or validation raises ValueError.
-    for attempt in range(2):
+    for _attempt in range(max_retries):
+        current_prompt = base_prompt
+        if last_error:
+            current_prompt += (
+                f"\n\nPREVIOUS ATTEMPT FAILED VALIDATION:\n{last_error}\n"
+                "Fix these exact issues and ensure all evidence quotes match <source> verbatim."
+            )
+
         try:
             batch = llm.generate_structured(
-                prompt=prompt,
+                prompt=current_prompt,
                 model=model,
                 schema=QuestionBatch,
                 max_output_tokens=4096,
             )
 
-            _validate_questions(
+            valid_items, errors = _filter_valid_questions(
                 batch=batch,
                 chunk_text=chunk.text,
-                expected_count=num_questions,
                 company_name=company_name,
             )
-            break
-        except ValueError:
-            # Propagate the error if the second attempt also fails.
-            if attempt == 1:
-                raise
+
+            if len(valid_items) > len(best_valid_items):
+                best_valid_items = valid_items
+
+            if len(valid_items) == num_questions:
+                break
+
+            last_error = "; ".join(errors)
+
+        except Exception as e:
+            last_error = str(e)
+
+    if not best_valid_items:
+        raise RuntimeError(
+            f"Failed to generate any valid questions for {chunk.chunk_id}: {last_error}"
+        )
 
     return [
         GeneratedQuestion(
-            question_id=(
-                f"{chunk.chunk_id}_q{index:02d}"
-            ),
+            question_id=f"{chunk.chunk_id}_q{index:02d}",
             chunk_id=chunk.chunk_id,
             question=item.question.strip(),
             category=item.category,
             evidence=item.evidence,
         )
-        for index, item in enumerate(
-            batch.questions,
-            start=1,
-        )
+        for index, item in enumerate(best_valid_items, start=1)
     ]
 
 
+def run_batch_pipeline(
+    chunks: list[DocumentChunk],
+    llm: GeminiClient,
+    output_path: str,
+    dlq_path: str,
+    model: str = QUESTION_MODEL,
+    num_questions: int = 10,
+) -> None:
+    """
+    Processes all chunks with incremental JSONL checkpointing (resume support)
+    and Dead-Letter Queue (DLQ) logging for any chunk that completely fails.
+    """
+    out_file = Path(output_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
 
-def _validate_questions(
+    processed_chunks: set[str] = set()
+    if out_file.exists():
+        with out_file.open("r", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    data = json.loads(line)
+                    processed_chunks.add(data["chunk_id"])
+
+    for chunk in chunks:
+        if chunk.chunk_id in processed_chunks:
+            continue
+
+        try:
+            questions = generate_questions(
+                chunk=chunk,
+                llm=llm,
+                model=model,
+                num_questions=num_questions,
+            )
+
+            with out_file.open("a", encoding="utf-8") as f:
+                for q in questions:
+                    f.write(q.model_dump_json() + "\n")
+
+        except Exception as e:
+            dlq_file = Path(dlq_path)
+            dlq_file.parent.mkdir(parents=True, exist_ok=True)
+            with dlq_file.open("a", encoding="utf-8") as dlq:
+                dlq.write(
+                    json.dumps({"chunk_id": chunk.chunk_id, "error": str(e)}) + "\n"
+                )
+            print(f"[DLQ Logged] {chunk.chunk_id}: {e}")
+
+
+def _filter_valid_questions(
     batch: QuestionBatch,
     chunk_text: str,
-    expected_count: int,
     company_name: str | None = None,
-) -> None:
-
-    if len(batch.questions) != expected_count:
-        raise ValueError(
-            f"Expected {expected_count} questions, "
-            f"received {len(batch.questions)}"
-        )
-
-    seen_questions = set()
+) -> tuple[list[QuestionDraft], list[str]]:
+    """
+    Auto-repairs generic company references and partitions questions into
+    valid items and validation error messages without crashing on single-item errors.
+    """
+    valid_items: list[QuestionDraft] = []
+    errors: list[str] = []
+    seen_questions: set[str] = set()
     normalized_chunk = _normalize_text(chunk_text)
 
     for item in batch.questions:
-
-        # Replace generic company references with the filing's company name.
+        # 1. Auto-replace generic company references with the filing's company name
         if company_name:
             item.question = re.sub(
                 r"\bthe company's\b",
-                lambda match: f"{company_name}'s",
+                lambda _: f"{company_name}'s",
                 item.question,
                 flags=re.IGNORECASE,
             )
             item.question = re.sub(
                 r"\bthe company\b",
-                lambda match: company_name,
+                lambda _: company_name,
                 item.question,
                 flags=re.IGNORECASE,
             )
 
         question = _normalize_text(item.question)
 
+        # 2. Empty check
         if not question:
-            raise ValueError("Empty question detected")
-        
-        # Reject relative time expressions while preserving common financial terms.
+            errors.append("Empty question detected")
+            continue
+
+        # 3. Relative time check (preserving financial terms like 'current assets')
         if re.search(
             r"\b(?:currently|today|now|recently|"
             r"current(?!\s+(?:assets|liabilities|ratios?)\b))\b",
             question,
             flags=re.IGNORECASE,
         ):
-            raise ValueError(f"Relative time expression: {question}")
+            errors.append(f"Relative time expression in '{question}'")
+            continue
+
+        # 4. Duplicate question check
         question_key = question.casefold()
-
         if question_key in seen_questions:
-            raise ValueError(
-                f"Duplicate question: {question}"
-            )
-
+            errors.append(f"Duplicate question '{question}'")
+            continue
         seen_questions.add(question_key)
 
+        # 5. Evidence presence & verbatim grounding check
         if not item.evidence:
-            raise ValueError(
-                f"Missing evidence: {question}"
-            )
+            errors.append(f"Missing evidence for '{question}'")
+            continue
 
-        for evidence in item.evidence:
+        invalid_ev = [
+            ev
+            for ev in item.evidence
+            if not _normalize_text(ev)
+            or _normalize_text(ev) not in normalized_chunk
+        ]
+        if invalid_ev:
+            errors.append(f"Invalid source evidence: {invalid_ev[0]}")
+            continue
 
-            normalized_evidence = _normalize_text(evidence)
+        valid_items.append(item)
 
-            if (
-                not normalized_evidence
-                or normalized_evidence not in normalized_chunk
-            ):
-                raise ValueError(
-                    f"Invalid source evidence: {evidence}"
-                )
-            
+    return valid_items, errors
+
+
 def _normalize_text(text: str) -> str:
     """
     Normalizes whitespace and strips table pipe delimiters ('|') so extracted
     evidence strings match reliably against chunk text regardless of formatting.
     """
-    # Replace Markdown/PDF table column separators with spaces to prevent false-negative substring checks
     cleaned = text.replace("|", " ")
     return " ".join(cleaned.split())
-
-

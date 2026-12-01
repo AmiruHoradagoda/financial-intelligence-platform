@@ -1,4 +1,3 @@
-import re
 from typing import Any
 
 from financial_intelligence.document_processing.models import FilingMetadata
