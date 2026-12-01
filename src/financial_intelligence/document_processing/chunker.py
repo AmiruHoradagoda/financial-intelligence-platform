@@ -1,19 +1,23 @@
 from financial_intelligence.document_processing.models import (
     DocumentPage,
     DocumentChunk,
+    FilingMetadata,
 )
 
 def chunk_pages(
     pages: list[DocumentPage],
     chunk_size: int = 1500,
+    *,
+    metadata: dict,
 ) -> list[DocumentChunk]:
-
+    
     if chunk_size <= 0:
         raise ValueError("Chunk size must be positive")
 
+    filing_metadata = FilingMetadata.model_validate(metadata)
+
     if not pages:
         return []
-
     # Ensure all pages belong to the same document
     if any(
         page.document_id != pages[0].document_id
@@ -28,7 +32,7 @@ def chunk_pages(
         for current, following in zip(pages, pages[1:])
     ):
         raise ValueError("Pages must be in ascending order")
-
+    
     document_text, page_spans = _build_document_text(pages)
 
     chunks: list[DocumentChunk] = []
@@ -60,6 +64,7 @@ def chunk_pages(
             source=pages[0].source,
             page_start=page_start,
             page_end=page_end,
+            metadata=filing_metadata.model_copy(),
             text=chunk_text,
         )
 

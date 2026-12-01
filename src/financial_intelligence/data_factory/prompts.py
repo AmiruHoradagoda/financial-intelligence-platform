@@ -1,0 +1,85 @@
+import re
+from typing import Any
+
+from financial_intelligence.document_processing.models import FilingMetadata
+
+
+def _calculate_dynamic_question_count(chunk_text: str, max_questions: int = 10) -> int:
+    """
+    Calculates the appropriate number of questions based on the word count in the chunk.
+    """
+    words = chunk_text.split()
+    word_count = len(words)
+    
+    # 1 question per every 35 words, minimum 2, maximum 10
+    if word_count < 50:
+        return 2
+    estimated = word_count // 35
+    return min(max_questions, max(2, estimated))
+
+
+def build_question_prompt(
+    chunk: dict[str, Any],
+    num_questions: int | None = None,
+) -> str:
+    """
+    Builds a document-agnostic question generation prompt directly from a structured chunk dictionary.
+    """
+    chunk_text = chunk.get("text", "").strip()
+    if not chunk_text:
+        raise ValueError(f"Chunk {chunk.get('chunk_id', 'unknown')} has empty text.")
+
+    # Extract nested metadata safely with fallbacks
+    meta = FilingMetadata.model_validate(chunk["metadata"])
+    company_name = meta.company_name
+    legal_name = meta.legal_name
+    fiscal_year = meta.fiscal_year
+    period_end_date = meta.period_end_date
+
+    # Format period string cleanly (e.g., "FY2024 (ended December 31, 2024)")
+    period_display = f"{fiscal_year} (ended {period_end_date})" if period_end_date else fiscal_year
+
+    # Dynamically calculate num_questions if not provided
+    if num_questions is None:
+        num_questions = _calculate_dynamic_question_count(chunk_text)
+
+    return f"""
+You are a senior financial analyst creating a high-precision fine-tuning dataset from corporate financial filings.
+
+Your task is to generate exactly {num_questions} distinct, standalone questions or instructions based strictly on the provided source chunk for **{company_name}** ({period_display}).
+
+QUESTION CATEGORIES:
+1. hard_fact: Direct questions about explicit facts, figures, dates, regions, product/segment lists, or definitions.
+2. strategic_summary: Questions requiring synthesis, cause-and-effect reasoning, competitive positioning, or strategic value (how/why). Do NOT include simple list-extraction questions here.
+3. stylistic_creative: Instructions to reformat, summarize, or adapt specific source information for a target audience or format without inventing facts.
+
+PREFERRED DISTRIBUTION:
+
+For {num_questions} questions, aim for roughly:
+- 40% hard_fact (e.g., 4 out of 10)
+- 30% strategic_summary (e.g., 3 out of 10)
+- 30% stylistic_creative (e.g., 3 out of 10)
+
+Adjust the distribution if the source chunk does not support a particular category, ensuring you still generate {num_questions} distinct questions.
+
+STRICT RULES:
+1. **Strict Grounding:** Use ONLY information explicitly stated in `<source>`. Never use external knowledge.
+2. **True Standalone Questions (CRITICAL):** Every single question MUST explicitly mention **{company_name}** (or **{legal_name}**). Never use "the company", "we", "our", "it", or "this excerpt".
+3. **Temporal Anchoring (CRITICAL):** Never use relative time expressions such as "current", "currently", "today", "now", or "recently". Anchor time-sensitive facts to {period_display} or the exact date stated in the text. Preserve financial terms such as "current assets", "current liabilities", and "current ratio".
+4. **Zero Fact Overlap:** Every question must test a DIFFERENT core fact. Never reuse the exact same supporting evidence sentence across multiple questions.
+5. **Preserve Exact Metrics:** Maintain exact financial years, dates, currencies, units (millions/billions), and terminology.
+6. **Complete Evidence:** Provide exact, verbatim quotations from `<source>` as supporting evidence.
+    - For tables, copy the exact line(s) verbatim as they appear in `<source>` (including pipe `|` separators if present) as separate list items. Do NOT combine column headers and row cells into a single reconstructed sentence.
+    - Copy characters strictly verbatim—NEVER auto-correct, complete, or fix truncated/broken words at chunk boundaries. Prefer complete sentences over truncated fragments.
+7. **Output Format:** Return a JSON object with a "questions" array. Each item must contain "category", "question", and "evidence" (a list of strings). Do NOT generate answers.
+
+METADATA:
+- Company: {company_name} ({legal_name})
+- Filing Period: {period_display}
+- Source Pages: {chunk.get("page_start", "N/A")}–{chunk.get("page_end", "N/A")}
+
+SOURCE CHUNK:
+<source>
+{chunk_text}
+</source>
+"""
