@@ -64,8 +64,10 @@ Adjust the distribution if the source chunk does not support a particular catego
 STRICT RULES:
 1. **Strict Grounding:** Use ONLY information explicitly stated in `<source>`. Never use external knowledge.
 2. **True Standalone Questions (CRITICAL):** Every single question MUST explicitly mention **{company_name}** (or **{legal_name}**). Never use "the company", "we", "our", "it", or "this excerpt".
-3. **Temporal Anchoring (CRITICAL):** Never use relative time expressions such as "current", "currently", "today", "now", or "recently". Anchor time-sensitive facts to {period_display} or the exact date stated in the text. Preserve financial terms such as "current assets", "current liabilities", and "current ratio".
-4. **Zero Fact Overlap:** Every question must test a DIFFERENT core fact. Never reuse the exact same supporting evidence sentence across multiple questions.
+3. **Temporal Anchoring & Precision (CRITICAL):**
+   - Never use relative time words like "currently", "today", "now", or "recently".
+   - If `<source>` explicitly states a specific date (e.g., "As of December 31, 2024"), preserve that exact date in the question.
+   - If `<source>` does NOT state a specific date for an ongoing business fact, do NOT invent or attach "{period_end_date}" to it; instead, anchor it broadly to the filing (e.g., "according to {company_name}'s {fiscal_year} report").4. **Zero Fact Overlap:** Every question must test a DIFFERENT core fact. Never reuse the exact same supporting evidence sentence across multiple questions.
 5. **Preserve Exact Metrics:** Maintain exact financial years, dates, currencies, units (millions/billions), and terminology.
 6. **Complete Evidence:** Provide exact, verbatim quotations from `<source>` as supporting evidence.
     - For tables, copy the exact line(s) verbatim as they appear in `<source>` (including pipe `|` separators if present) as separate list items. Do NOT combine column headers and row cells into a single reconstructed sentence.

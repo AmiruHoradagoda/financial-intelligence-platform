@@ -70,16 +70,22 @@ def generate_questions(
 
             if len(valid_items) == num_questions:
                 break
-
+            if len(valid_items) != num_questions:
+                errors.append(
+                    f"Expected {num_questions} valid questions, "
+                    f"received {len(valid_items)}."
+            )
             last_error = "; ".join(errors)
 
         except Exception as e:
             last_error = str(e)
 
-    if not best_valid_items:
+    if len(best_valid_items) != num_questions:
         raise RuntimeError(
-            f"Failed to generate any valid questions for {chunk.chunk_id}: {last_error}"
-        )
+            f"Chunk {chunk.chunk_id}: "
+            f"Expected {num_questions} valid questions, "
+            f"received {len(best_valid_items)}. "
+            f"Last error: {last_error}")
 
     return [
         GeneratedQuestion(
@@ -194,7 +200,6 @@ def _filter_valid_questions(
         if question_key in seen_questions:
             errors.append(f"Duplicate question '{question}'")
             continue
-        seen_questions.add(question_key)
 
         # 5. Evidence presence & verbatim grounding check
         if not item.evidence:
@@ -210,7 +215,7 @@ def _filter_valid_questions(
         if invalid_ev:
             errors.append(f"Invalid source evidence: {invalid_ev[0]}")
             continue
-
+        seen_questions.add(question_key)
         valid_items.append(item)
 
     return valid_items, errors
