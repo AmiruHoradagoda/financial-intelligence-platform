@@ -29,3 +29,42 @@ class GeneratedQuestion(BaseModel):
     category: QuestionCategory
     question: str
     evidence: list[str]
+
+
+# ===============================================================================================
+
+AnswerStatus = Literal[
+    "answered",
+    "insufficient_context",
+]
+
+
+class AnswerDraft(BaseModel):
+
+    question_id: str
+    status: AnswerStatus
+    answer: str
+    evidence: list[str]
+
+
+class AnswerBatch(BaseModel):
+
+    answers: list[AnswerDraft]
+
+
+class GeneratedQAPair(BaseModel):
+
+    question_id: str
+    chunk_id: str
+    document_id: str
+    source: str
+
+    page_start: int
+    page_end: int
+
+    category: QuestionCategory
+    question: str
+    answer: str
+
+    question_evidence: list[str]
+    answer_evidence: list[str]
