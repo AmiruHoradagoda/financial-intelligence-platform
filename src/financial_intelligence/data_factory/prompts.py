@@ -70,6 +70,7 @@ STRICT RULES:
   - Never use relative time words like "currently", "today", "now", or "recently".
   - If `<source>` explicitly states a specific date (e.g., "As of December 31, 2024"), preserve that exact date in the question.
   - If `<source>` does NOT state a specific date for an ongoing business fact, do NOT invent or attach "{period_end_date}" to it; instead, anchor it broadly to the filing (e.g., "according to {company_name}'s {fiscal_year} report").
+  - Preserve fixed source-specific expressions such as "current or potential competitors" and "current or former entities" when necessary, explicitly anchoring them to the filing year or the relevant date stated in `<source>` rather than treating "current" as the present day.
 4. **Question Diversity:** Avoid duplicate or trivially rephrased questions. Reuse evidence only when questions test meaningfully different skills or output formats.
 5. **Preserve Exact Metrics:** Maintain exact financial years, dates, currencies, units (millions/billions), and terminology.
 6. **Complete Evidence:** Provide exact, verbatim quotations from `<source>` as supporting evidence.

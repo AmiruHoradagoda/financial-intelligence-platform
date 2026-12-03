@@ -213,7 +213,9 @@ def find_unverified_numbers(
 
 #================ Implement grounding validation ===============================
 def normalize_text(text: str) -> str:
-    return " ".join(text.split())
+    cleaned = re.sub(r"-\s*\n\s*", "-", text)
+    cleaned = cleaned.replace("|", " ")
+    return " ".join(cleaned.split())
 
 
 def evidence_exists(

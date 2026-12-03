@@ -238,11 +238,14 @@ def _filter_valid_questions(
         # 3. Relative time check (preserving financial terms like 'current assets')
         if re.search(
             r"\b(?:currently|today|now|recently|"
-            r"current(?!\s+(?:assets|liabilities|ratios?)\b))\b",
+            r"current(?!\s+(?:assets|liabilities|ratios?|"
+            r"or\s+(?:former|potential))\b))\b",
             question,
             flags=re.IGNORECASE,
         ):
-            errors.append(f"Relative time expression in '{question}'")
+            errors.append(
+                f"Relative time expression in '{question}'"
+            )
             continue
 
         # 4. Duplicate question check
@@ -271,10 +274,18 @@ def _filter_valid_questions(
     return valid_items, errors
 
 
-def _normalize_text(text: str) -> str:
+
+def normalize_text(text: str, *, ignore_pipes: bool = False) -> str:
     """
-    Normalizes whitespace and strips table pipe delimiters ('|') so extracted
-    evidence strings match reliably against chunk text regardless of formatting.
+    Rejoins line-break hyphenated words (e.g., 'self-\\nassessment' -> 'self-assessment'),
+    optionally strips table pipe delimiters ('|'), and collapses whitespace.
     """
-    cleaned = text.replace("|", " ")
+    # 1. Rejoin words broken across PDF line endings with a hyphen
+    cleaned = re.sub(r"-\s*\n\s*", "-", text)
+
+    # 2. Optionally replace table column separators with spaces
+    if ignore_pipes:
+        cleaned = cleaned.replace("|", " ")
+
+    # 3. Collapse all remaining whitespace into single spaces
     return " ".join(cleaned.split())
