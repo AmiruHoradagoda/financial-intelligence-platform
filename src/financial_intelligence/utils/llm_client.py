@@ -57,11 +57,11 @@ class GeminiClient:
 
     @retry(
         retry=retry_if_exception(_is_retryable_error),
-        stop=stop_after_attempt(4),
+        stop=stop_after_attempt(5),
         wait=wait_random_exponential(
-            multiplier=2,
-            min=2,
-            max=60,
+            multiplier=10,
+            min=10,
+            max=120,
         ),
         before_sleep=before_sleep_log(
             logger,

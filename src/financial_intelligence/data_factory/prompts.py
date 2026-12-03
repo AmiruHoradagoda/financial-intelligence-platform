@@ -67,14 +67,15 @@ STRICT RULES:
 1. **Strict Grounding:** Use ONLY information explicitly stated in `<source>`. Never use external knowledge.
 2. **True Standalone Questions (CRITICAL):** Every single question MUST explicitly mention **{company_name}** (or **{legal_name}**). Never use "the company", "we", "our", "it", or meta-references like "this excerpt", "the provided text", or "the provided data".
 3. **Temporal Anchoring & Precision (CRITICAL):**
-   - Never use relative time words like "currently", "today", "now", or "recently".
-   - If `<source>` explicitly states a specific date (e.g., "As of December 31, 2024"), preserve that exact date in the question.
-   - If `<source>` does NOT state a specific date for an ongoing business fact, do NOT invent or attach "{period_end_date}" to it; instead, anchor it broadly to the filing (e.g., "according to {company_name}'s {fiscal_year} report").
-4. **Question Diversity:**Avoid duplicate or trivially rephrased questions.Reuse evidence only when questions test meaningfully different skills or output formats.
+  - Never use relative time words like "currently", "today", "now", or "recently".
+  - If `<source>` explicitly states a specific date (e.g., "As of December 31, 2024"), preserve that exact date in the question.
+  - If `<source>` does NOT state a specific date for an ongoing business fact, do NOT invent or attach "{period_end_date}" to it; instead, anchor it broadly to the filing (e.g., "according to {company_name}'s {fiscal_year} report").
+4. **Question Diversity:** Avoid duplicate or trivially rephrased questions. Reuse evidence only when questions test meaningfully different skills or output formats.
 5. **Preserve Exact Metrics:** Maintain exact financial years, dates, currencies, units (millions/billions), and terminology.
 6. **Complete Evidence:** Provide exact, verbatim quotations from `<source>` as supporting evidence.
-    - For tables, copy the exact line(s) verbatim as they appear in `<source>` (including pipe `|` separators if present) as separate list items. Do NOT combine column headers and row cells into a single reconstructed sentence.
-    - Copy characters strictly verbatim—NEVER auto-correct, complete, or fix truncated/broken words at chunk boundaries. Prefer complete sentences over truncated fragments.
+  - For tables, copy the exact line(s) verbatim as they appear in `<source>` (including pipe `|` separators if present) as separate list items. Do NOT combine column headers and row cells into a single reconstructed sentence.
+  - Copy characters strictly verbatim—NEVER auto-correct, complete, or fix truncated/broken words at chunk boundaries.
+  - NEVER generate questions from incomplete or cut-off sentences at the very beginning or end of `<source>` (e.g., `"rther..."`, `"In additio"`, or `"effects o"`). Skip ONLY those cut-off fragments; you MUST still generate all {num_questions} questions from the complete sentences in the middle of `<source>`.
 7. **Output Format:** Return a JSON object with a "questions" array. Each item must contain "category", "question", and "evidence" (a list of strings). Do NOT generate answers.
 
 METADATA:

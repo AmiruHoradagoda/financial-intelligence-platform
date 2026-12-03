@@ -78,10 +78,11 @@ def validate_qa_pair(
         ):
             errors.append("INVALID_ANSWER_EVIDENCE")
 
-        # 4. Numerical screening
+        # 4. Numerical screening (Chunk text + Metadata numbers allowed)
+        metadata_text = f"{chunk.metadata.fiscal_year} {chunk.metadata.period_end_date or ''}"
         unverified_numbers = find_unverified_numbers(
             answer=pair.answer,
-            source_text=chunk.text,
+            source_text=f"{chunk.text} {metadata_text}",
         )
 
         if unverified_numbers:

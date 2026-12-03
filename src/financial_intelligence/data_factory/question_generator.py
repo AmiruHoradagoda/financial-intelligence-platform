@@ -2,6 +2,7 @@ import json
 import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from google.genai import errors as genai_errors
 
 from financial_intelligence.data_factory.models import (
     GeneratedQuestion,
@@ -185,7 +186,9 @@ def run_batch_pipeline(
             saved_records = checkpoint
             records_by_chunk[chunk.chunk_id] = new_records
 
-        except Exception as e:
+        except genai_errors.APIError:
+            raise
+        except (ValueError, RuntimeError) as e:
             dlq_file = Path(dlq_path)
             dlq_file.parent.mkdir(parents=True, exist_ok=True)
             with dlq_file.open("a", encoding="utf-8") as dlq:
