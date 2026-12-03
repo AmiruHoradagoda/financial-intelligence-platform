@@ -68,3 +68,20 @@ class GeneratedQAPair(BaseModel):
 
     question_evidence: list[str]
     answer_evidence: list[str]
+
+# ============================================================================================
+
+ValidationStatus = Literal[
+    "PASS_INITIAL_CHECKS",
+    "REVIEW",
+    "FAIL",
+]
+
+
+class ValidationResult(BaseModel):
+
+    question_id: str
+    chunk_id: str
+    status: ValidationStatus
+    errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
