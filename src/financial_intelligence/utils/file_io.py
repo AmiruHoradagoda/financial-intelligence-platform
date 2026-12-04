@@ -1,9 +1,30 @@
 import json
 from pathlib import Path
 from collections.abc import Iterable
-
+from tempfile import NamedTemporaryFile
 from pydantic import BaseModel
 
+def write_jsonl_atomic(
+    records: Iterable[BaseModel],
+    file_path: str | Path,
+) -> None:
+
+    path = Path(file_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with NamedTemporaryFile(
+        dir=path.parent,
+        suffix=".tmp",
+        delete=False,
+    ) as temp_file:
+        temp_path = Path(temp_file.name)
+
+    try:
+        write_jsonl(records, temp_path)
+        temp_path.replace(path)
+
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 def write_jsonl(
     records: Iterable[BaseModel],

@@ -75,6 +75,7 @@ def validate_qa_pair(
         if not evidence_exists(
             pair.answer_evidence,
             chunk.text,
+            ignore_pipes=True,
         ):
             errors.append("INVALID_ANSWER_EVIDENCE")
 
@@ -214,7 +215,8 @@ def find_unverified_numbers(
 #================ Implement grounding validation ===============================
 def normalize_text(text: str) -> str:
     cleaned = re.sub(r"-\s*\n\s*", "-", text)
-    cleaned = cleaned.replace("|", " ")
+    cleaned = re.sub(r"\n\s*\d{1,4}\s*\n", " ", cleaned)
+    cleaned = cleaned.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
     return " ".join(cleaned.split())
 
 

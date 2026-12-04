@@ -210,7 +210,7 @@ def _filter_valid_questions(
     valid_items: list[QuestionDraft] = []
     errors: list[str] = []
     seen_questions: set[str] = set()
-    normalized_chunk = _normalize_text(chunk_text)
+    normalized_chunk = _normalize_text(chunk_text,ignore_pipes=True)
 
     for item in batch.questions:
         # 1. Auto-replace generic company references with the filing's company name
@@ -236,16 +236,27 @@ def _filter_valid_questions(
             continue
 
         # 3. Relative time check (preserving financial terms like 'current assets')
+        has_explicit_year = bool(re.search(r"\b(?:FY)?20\d{2}\b", question))
+        relative_pattern = (
+            r"\b(?:currently|today|now|recently)\b"
+            if has_explicit_year
+            else r"\b(?:currently|today|now|recently|"
+                 r"current(?!\s+(?:assets|liabilities|ratios?|"
+                 r"or\s+(?:former|potential))\b))\b"
+        )
+        if re.search(relative_pattern, question, flags=re.IGNORECASE):
+            errors.append(f"Relative time expression in '{question}'")
+            continue
+
+        # Reject questions that require surrounding text to be understood.
         if re.search(
-            r"\b(?:currently|today|now|recently|"
-            r"current(?!\s+(?:assets|liabilities|ratios?|"
-            r"or\s+(?:former|potential))\b))\b",
+            r"\b(?:this excerpt|the above text|the provided text|"
+            r"the provided data|the provided table|the provided facts|"
+            r"the provided information)\b",
             question,
             flags=re.IGNORECASE,
         ):
-            errors.append(
-                f"Relative time expression in '{question}'"
-            )
+            errors.append(f"Context-dependent question '{question}'")
             continue
 
         # 4. Duplicate question check
@@ -258,12 +269,22 @@ def _filter_valid_questions(
         if not item.evidence:
             errors.append(f"Missing evidence for '{question}'")
             continue
-
+        normalized_ev_items = [
+            _normalize_text(ev, ignore_pipes=True) for ev in item.evidence
+        ]
+        if any(not ev for ev in normalized_ev_items):
+            errors.append(f"Empty evidence string in '{question}'")
+            continue
+        # අකුරු 4කට වඩා අඩු කැපුණු කොටස් (උදා: "t", "o") පමණක් reject කරන්න
+        combined_evidence = " ".join(normalized_ev_items)
+        if len(combined_evidence) < 4:
+            errors.append(f"Evidence quote too short in '{question}'")
+            continue
         invalid_ev = [
             ev
             for ev in item.evidence
-            if not _normalize_text(ev)
-            or _normalize_text(ev) not in normalized_chunk
+            if not _normalize_text(ev, ignore_pipes=True)
+            or _normalize_text(ev, ignore_pipes=True) not in normalized_chunk
         ]
         if invalid_ev:
             errors.append(f"Invalid source evidence: {invalid_ev[0]}")
@@ -275,14 +296,17 @@ def _filter_valid_questions(
 
 
 
-def normalize_text(text: str, *, ignore_pipes: bool = False) -> str:
+def _normalize_text(text: str, *, ignore_pipes: bool = False) -> str:
     """
     Rejoins line-break hyphenated words (e.g., 'self-\\nassessment' -> 'self-assessment'),
     optionally strips table pipe delimiters ('|'), and collapses whitespace.
     """
     # 1. Rejoin words broken across PDF line endings with a hyphen
     cleaned = re.sub(r"-\s*\n\s*", "-", text)
-
+    # Remove standalone page numbers between paragraphs/lines (e.g., "\n  22\n")
+    cleaned = re.sub(r"\n\s*\d{1,4}\s*\n", " ", cleaned)
+    # Normalize smart quotes/apostrophes
+    cleaned = cleaned.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
     # 2. Optionally replace table column separators with spaces
     if ignore_pipes:
         cleaned = cleaned.replace("|", " ")

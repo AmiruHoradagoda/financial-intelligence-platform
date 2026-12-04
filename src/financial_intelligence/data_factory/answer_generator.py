@@ -1,3 +1,4 @@
+import re
 from financial_intelligence.data_factory.models import (
     GeneratedQuestion,
     AnswerDraft,
@@ -145,8 +146,13 @@ def _validate_input_questions(
     ):
         raise ValueError("Empty question or question ID")
 
-def _normalize_text(text: str) -> str:
-    return " ".join(text.split())
+def _normalize_text(text: str, *, ignore_pipes: bool = True) -> str:
+    cleaned = re.sub(r"-\s*\n\s*", "-", text)
+    cleaned = re.sub(r"\n\s*\d{1,4}\s*\n", " ", cleaned)
+    cleaned = cleaned.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    if ignore_pipes:
+        cleaned = cleaned.replace("|", " ")
+    return " ".join(cleaned.split())
 
 def _validate_answers(
     batch: AnswerBatch,
