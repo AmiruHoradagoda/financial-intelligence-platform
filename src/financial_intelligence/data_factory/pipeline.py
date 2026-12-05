@@ -1,32 +1,27 @@
 import json
-
 from collections import defaultdict
 from pathlib import Path
 
-from financial_intelligence.data_factory.models import (
-    GeneratedQuestion,
-    GeneratedQAPair,
-)
-
 from financial_intelligence.data_factory.answer_generator import (
+    InsufficientContextError,
     generate_answers,
 )
-
 from financial_intelligence.data_factory.dataset_validator import (
     validate_dataset,
 )
-
+from financial_intelligence.data_factory.models import (
+    GeneratedQAPair,
+    GeneratedQuestion,
+)
 from financial_intelligence.document_processing.models import (
     DocumentChunk,
 )
-
 from financial_intelligence.utils.config import ANSWER_MODEL
-from financial_intelligence.utils.llm_client import GeminiClient
-
 from financial_intelligence.utils.file_io import (
     read_jsonl,
     write_jsonl_atomic,
 )
+from financial_intelligence.utils.llm_client import GeminiClient
 
 
 def run_answer_pipeline(
@@ -52,7 +47,7 @@ def run_answer_pipeline(
     for question in questions:
         questions_by_chunk[question.chunk_id].append(question)
 
-    saved_pairs = []
+    saved_pairs: list[GeneratedQAPair] = []
 
     if output_file.exists():
         saved_pairs = [
@@ -124,7 +119,7 @@ def run_answer_pipeline(
                     "Generated batch failed validation"
                 )
 
-        except (ValueError, RuntimeError) as error:
+        except (ValueError, RuntimeError, InsufficientContextError) as error:
 
             _log_failure(
                 dlq_path=dlq_path,
@@ -180,6 +175,7 @@ def _log_failure(
             json.dumps(record, ensure_ascii=False) + "\n"
         )
 
+
 def _is_complete_batch(
     pairs: list[GeneratedQAPair],
     questions: list[GeneratedQuestion],
@@ -187,26 +183,13 @@ def _is_complete_batch(
     expected_count: int = 10,
 ) -> bool:
 
-    if len(questions) != expected_count:
+    if len(questions) != expected_count or len(pairs) != expected_count:
         return False
 
-    if len(pairs) != expected_count:
-        return False
+    question_ids = {question.question_id for question in questions}
+    pair_ids = {pair.question_id for pair in pairs}
 
-    question_ids = {
-        question.question_id
-        for question in questions
-    }
-
-    pair_ids = {
-        pair.question_id
-        for pair in pairs
-    }
-
-    if len(question_ids) != expected_count:
-        return False
-
-    if pair_ids != question_ids:
+    if len(question_ids) != expected_count or pair_ids != question_ids:
         return False
 
     results = validate_dataset(
@@ -215,7 +198,6 @@ def _is_complete_batch(
         questions=questions,
     )
 
-    return all(
-        result.status != "FAIL"
-        for result in results
+    return len(results) == expected_count and all(
+        result.status != "FAIL" for result in results
     )

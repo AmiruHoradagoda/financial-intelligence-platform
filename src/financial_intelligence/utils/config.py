@@ -20,7 +20,7 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 QUESTION_MODEL = os.getenv(
     "QUESTION_MODEL",
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
 )
 
 ANSWER_MODEL = os.getenv(

@@ -76,7 +76,7 @@ def generate_answers(
                 chunk_text=chunk.text,
             )
 
-        except ValueError as error:
+        except (ValueError, InsufficientContextError) as error:
             last_error = str(error)
             continue
 
@@ -99,6 +99,7 @@ def generate_answers(
                 ].evidence,
             )
             for question in questions
+            if question.question_id in answers_by_id
         ]
 
     raise RuntimeError(
@@ -229,8 +230,13 @@ def _validate_answers(
 
     if insufficient_ids:
         raise InsufficientContextError(
-            f"Review source context for questions: "
-            f"{insufficient_ids}"
+            f"Questions marked insufficient_context: {insufficient_ids}. "
+            "Every question was generated from <source>; re-read <source> carefully "
+            "and answer all 10 questions using only facts explicitly stated in <source>."
+        )
+    if not validated_answers:
+        raise InsufficientContextError(
+            f"All questions lacked sufficient context: {insufficient_ids}"
         )
 
     return validated_answers
