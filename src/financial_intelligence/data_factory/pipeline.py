@@ -176,12 +176,13 @@ def _log_failure(
         )
 
 
-def _is_complete_batch(
+def is_complete_answer_batch(
     pairs: list[GeneratedQAPair],
     questions: list[GeneratedQuestion],
     chunk: DocumentChunk,
     expected_count: int = 10,
 ) -> bool:
+    """Check batch size, IDs, source grounding, and alignment with current questions."""
 
     if len(questions) != expected_count or len(pairs) != expected_count:
         return False
@@ -201,3 +202,6 @@ def _is_complete_batch(
     return len(results) == expected_count and all(
         result.status != "FAIL" for result in results
     )
+
+# Retain the existing private name for callers and legacy notebooks.
+_is_complete_batch = is_complete_answer_batch

@@ -1,8 +1,9 @@
 import json
 import re
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from google.genai import errors as genai_errors
+
+from financial_intelligence.utils.file_io import write_jsonl_atomic
 
 from financial_intelligence.data_factory.models import (
     GeneratedQuestion,
@@ -138,19 +139,7 @@ def run_batch_pipeline(
                 saved_questions = [
                     GeneratedQuestion.model_validate(record) for record in existing
                 ]
-                batch = QuestionBatch(questions=[
-                    QuestionDraft(
-                        question=question.question,
-                        category=question.category,
-                        evidence=question.evidence,
-                    )
-                    for question in saved_questions
-                ])
-                valid_items, errors = _filter_valid_questions(
-                    batch, chunk.text, chunk.metadata.company_name
-                )
-                unique_ids = {question.question_id for question in saved_questions}
-                if len(unique_ids) == num_questions and len(valid_items) == num_questions and not errors:
+                if is_complete_question_batch(chunk, saved_questions, num_questions):
                     continue
             except ValueError:
                 # Regenerate records that no longer satisfy the question schema.
@@ -170,19 +159,7 @@ def run_batch_pipeline(
                 record for record in saved_records
                 if record["chunk_id"] != chunk.chunk_id
             ] + new_records
-            checkpoint_path = None
-            try:
-                with NamedTemporaryFile(
-                    mode="w", encoding="utf-8", dir=out_file.parent,
-                    prefix=f"{out_file.name}.", suffix=".tmp", delete=False,
-                ) as checkpoint_file:
-                    checkpoint_path = Path(checkpoint_file.name)
-                    for record in checkpoint:
-                        checkpoint_file.write(json.dumps(record, ensure_ascii=False) + "\n")
-                checkpoint_path.replace(out_file)
-            finally:
-                if checkpoint_path is not None:
-                    checkpoint_path.unlink(missing_ok=True)
+            write_jsonl_atomic(checkpoint, out_file)
             saved_records = checkpoint
             records_by_chunk[chunk.chunk_id] = new_records
 
@@ -313,3 +290,24 @@ def _normalize_text(text: str, *, ignore_pipes: bool = False) -> str:
 
     # 3. Collapse all remaining whitespace into single spaces
     return " ".join(cleaned.split())
+
+
+def is_complete_question_batch(
+    chunk: DocumentChunk,
+    questions: list[GeneratedQuestion],
+    expected_count: int = 10,
+) -> bool:
+    """Check canonical IDs and existing question/evidence rules without mutating inputs."""
+    if expected_count <= 0 or len(questions) != expected_count:
+        return False
+    expected_ids = {f"{chunk.chunk_id}_q{i:02d}" for i in range(1, expected_count + 1)}
+    if {question.question_id for question in questions} != expected_ids:
+        return False
+    if any(question.chunk_id != chunk.chunk_id for question in questions):
+        return False
+    batch = QuestionBatch(questions=[
+        QuestionDraft(question=q.question, category=q.category, evidence=list(q.evidence))
+        for q in questions
+    ])
+    valid_items, errors = _filter_valid_questions(batch, chunk.text, chunk.metadata.company_name)
+    return len(valid_items) == expected_count and not errors
