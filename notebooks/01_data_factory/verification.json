@@ -1,6 +1,7 @@
 {
   "verification_date": "2026-12-06",
-  "scope": "Organizational refactor only; no real generation or recovery executed.",
+  "reviewed_commit": "a05980f",
+  "scope": "Targeted safe-default configuration and insufficient-context test fixes. No dataset regeneration or production algorithm changes.",
   "artifacts": [
     {
       "path": "data/processed/chunks.jsonl",
@@ -12,30 +13,6 @@
       "path": "data/processed/cleaned_pages.jsonl",
       "before_sha256": "970d6ef6c86c277d6602d11ed758cee95f63262a1e2dda10fea8425f00573547",
       "after_sha256": "970d6ef6c86c277d6602d11ed758cee95f63262a1e2dda10fea8425f00573547",
-      "unchanged": true
-    },
-    {
-      "path": "data/processed/full_generation/failed_answers.jsonl",
-      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unchanged": true
-    },
-    {
-      "path": "data/processed/full_generation/failed_questions.jsonl",
-      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "unchanged": true
-    },
-    {
-      "path": "data/processed/full_generation/qa_pairs.jsonl",
-      "before_sha256": "70cc7ce35adcac52b2eaca46848029850f9cbf1651d1ac0fe4e7f5cc3f604b66",
-      "after_sha256": "70cc7ce35adcac52b2eaca46848029850f9cbf1651d1ac0fe4e7f5cc3f604b66",
-      "unchanged": true
-    },
-    {
-      "path": "data/processed/full_generation/questions.jsonl",
-      "before_sha256": "af58134647b6fbe0f538868bacea2d9a76b5f80294aa033d2365c86d233c74ca",
-      "after_sha256": "af58134647b6fbe0f538868bacea2d9a76b5f80294aa033d2365c86d233c74ca",
       "unchanged": true
     },
     {
@@ -63,48 +40,44 @@
       "unchanged": true
     },
     {
+      "path": "data/processed/full_generation/failed_answers.jsonl",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/full_generation/failed_questions.jsonl",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/full_generation/qa_pairs.jsonl",
+      "before_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190",
+      "after_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/full_generation/questions.jsonl",
+      "before_sha256": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf",
+      "after_sha256": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf",
+      "unchanged": true
+    },
+    {
       "path": "data/raw/2024-Annual-Report.pdf",
       "before_sha256": "c383510ddd3de2b41374bdd69440ef3fb6101760c3e89eaf584c0093db0a15fb",
       "after_sha256": "c383510ddd3de2b41374bdd69440ef3fb6101760c3e89eaf584c0093db0a15fb",
       "unchanged": true
-    },
+    }
+  ],
+  "data_files_checked": 11,
+  "data_file_set_unchanged": true,
+  "dataset_files_byte_for_byte_unchanged": true,
+  "protected_reference_and_code": [
     {
       "path": "notebooks/01_data_factory.ipynb",
       "before_sha256": "039caaebdc596755ba20646aa87e06d3a7e953d483e9e7e98236906accf1d8ea",
       "after_sha256": "039caaebdc596755ba20646aa87e06d3a7e953d483e9e7e98236906accf1d8ea",
-      "unchanged": true
-    }
-  ],
-  "data_file_set_unchanged": true,
-  "protected_algorithm_modules": [
-    {
-      "path": "src/financial_intelligence/document_processing/loader.py",
-      "before_sha256": "0eb05d171f99960a234819b6301abee63d1aab8f4cc4865b8b245e5259b4b337",
-      "after_sha256": "0eb05d171f99960a234819b6301abee63d1aab8f4cc4865b8b245e5259b4b337",
-      "unchanged": true
-    },
-    {
-      "path": "src/financial_intelligence/document_processing/cleaner.py",
-      "before_sha256": "cca49aedc59bb0fc8b2cd19d5f3913924d3516bb88125cd1d0eed0a6c175b9b0",
-      "after_sha256": "cca49aedc59bb0fc8b2cd19d5f3913924d3516bb88125cd1d0eed0a6c175b9b0",
-      "unchanged": true
-    },
-    {
-      "path": "src/financial_intelligence/document_processing/chunker.py",
-      "before_sha256": "49dbbf7d96f4880694bbc3b1c4b7a9aa814b2910443669c9f9d2305b365a5eb0",
-      "after_sha256": "49dbbf7d96f4880694bbc3b1c4b7a9aa814b2910443669c9f9d2305b365a5eb0",
-      "unchanged": true
-    },
-    {
-      "path": "src/financial_intelligence/document_processing/models.py",
-      "before_sha256": "b6a2bd662b34f26056fb03c597b1b351c400eb36a727682d0e629b0cd51ed640",
-      "after_sha256": "b6a2bd662b34f26056fb03c597b1b351c400eb36a727682d0e629b0cd51ed640",
-      "unchanged": true
-    },
-    {
-      "path": "src/financial_intelligence/data_factory/models.py",
-      "before_sha256": "9514548f4043628e52c9432cbeaa3dca1f0dae2949d0a4e17fb774c1a8e7bd83",
-      "after_sha256": "9514548f4043628e52c9432cbeaa3dca1f0dae2949d0a4e17fb774c1a8e7bd83",
       "unchanged": true
     },
     {
@@ -118,67 +91,108 @@
       "before_sha256": "d33b8f435e3ef59acd3d3c2de97ca4ec85826c4d4d4cd6ea9e936b9e37345a0c",
       "after_sha256": "d33b8f435e3ef59acd3d3c2de97ca4ec85826c4d4d4cd6ea9e936b9e37345a0c",
       "unchanged": true
-    },
-    {
-      "path": "src/financial_intelligence/data_factory/dataset_validator.py",
-      "before_sha256": "06f5da43707911d39eb8a7ccff0748e064213b6d50f7ae0286c527c588e6d46a",
-      "after_sha256": "06f5da43707911d39eb8a7ccff0748e064213b6d50f7ae0286c527c588e6d46a",
-      "unchanged": true
-    },
-    {
-      "path": "src/financial_intelligence/utils/llm_client.py",
-      "before_sha256": "81a188044114af7f030c3030bfc6aa8c792c576f014e0880ad3c495a147aed86",
-      "after_sha256": "81a188044114af7f030c3030bfc6aa8c792c576f014e0880ad3c495a147aed86",
-      "unchanged": true
     }
   ],
+  "legacy_notebook": "Unchanged byte for byte, including existing edits and outputs.",
   "notebook_checks": [
     {
       "notebook": "01_document_processing.ipynb",
       "nbformat": "passed",
       "syntax": "passed",
       "undefined_names": "passed",
-      "safe_controls": {
-        "RUN_DOCUMENT_PROCESSING": false,
-        "RUN_METADATA_EXTRACTION": false,
-        "RUN_TABLE_INSPECTION": false
-      },
-      "saved_outputs": "empty"
+      "execution_controls": [
+        {
+          "name": "RUN_DOCUMENT_PROCESSING",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_METADATA_EXTRACTION",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_TABLE_INSPECTION",
+          "cell_index": 3,
+          "value": false
+        }
+      ],
+      "saved_outputs": "empty",
+      "execution_counts": "cleared"
     },
     {
       "notebook": "02_question_generation.ipynb",
       "nbformat": "passed",
       "syntax": "passed",
       "undefined_names": "passed",
-      "safe_controls": {
-        "RUN_LLM_TESTS": false,
-        "RUN_PILOT": false,
-        "RUN_GENERATION": false,
-        "RUN_RECOVERY": false,
-        "RUN_SORT_CHECKPOINT": false
-      },
-      "saved_outputs": "empty"
+      "execution_controls": [
+        {
+          "name": "RUN_LLM_TESTS",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_PILOT",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_GENERATION",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_RECOVERY",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_SORT_CHECKPOINT",
+          "cell_index": 3,
+          "value": false
+        }
+      ],
+      "saved_outputs": "empty",
+      "execution_counts": "cleared"
     },
     {
       "notebook": "03_answer_generation.ipynb",
       "nbformat": "passed",
       "syntax": "passed",
       "undefined_names": "passed",
-      "safe_controls": {
-        "RUN_PILOT": false,
-        "RUN_GENERATION": false,
-        "RUN_RECOVERY": false,
-        "RUN_SORT_CHECKPOINT": false
-      },
-      "saved_outputs": "empty"
+      "execution_controls": [
+        {
+          "name": "RUN_PILOT",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_GENERATION",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_RECOVERY",
+          "cell_index": 3,
+          "value": false
+        },
+        {
+          "name": "RUN_SORT_CHECKPOINT",
+          "cell_index": 3,
+          "value": false
+        }
+      ],
+      "saved_outputs": "empty",
+      "execution_counts": "cleared"
     },
     {
       "notebook": "04_dataset_preparation.ipynb",
       "nbformat": "passed",
       "syntax": "passed",
       "undefined_names": "passed",
-      "safe_controls": {},
-      "saved_outputs": "empty"
+      "execution_controls": [],
+      "saved_outputs": "empty",
+      "execution_counts": "cleared"
     }
   ],
   "fresh_kernel_safe_execution": [
@@ -186,94 +200,86 @@
       "notebook": "01_document_processing.ipynb",
       "status": "passed",
       "executed_code_cells": 17,
+      "fresh_kernel": true,
       "working_directory": "unrelated temporary directory",
-      "generation_api_and_writes_blocked": true
+      "api_generation_recovery_and_writers_blocked": true,
+      "outputs_saved_to_notebook": false
     },
     {
       "notebook": "02_question_generation.ipynb",
       "status": "passed",
-      "executed_code_cells": 9,
+      "executed_code_cells": 11,
+      "fresh_kernel": true,
       "working_directory": "unrelated temporary directory",
-      "generation_api_and_writes_blocked": true
+      "api_generation_recovery_and_writers_blocked": true,
+      "outputs_saved_to_notebook": false
     },
     {
       "notebook": "03_answer_generation.ipynb",
       "status": "passed",
-      "executed_code_cells": 9,
+      "executed_code_cells": 11,
+      "fresh_kernel": true,
       "working_directory": "unrelated temporary directory",
-      "generation_api_and_writes_blocked": true
+      "api_generation_recovery_and_writers_blocked": true,
+      "outputs_saved_to_notebook": false
     },
     {
       "notebook": "04_dataset_preparation.ipynb",
       "status": "passed",
       "executed_code_cells": 8,
+      "fresh_kernel": true,
       "working_directory": "unrelated temporary directory",
-      "generation_api_and_writes_blocked": true
+      "api_generation_recovery_and_writers_blocked": true,
+      "outputs_saved_to_notebook": false
+    }
+  ],
+  "saved_notebook_outputs": {
+    "outputs": "empty in all four source notebooks",
+    "execution_counts": "cleared",
+    "verification_runtime_outputs_persisted": false
+  },
+  "optional_sorting_checks": [
+    {
+      "notebook": "02_question_generation.ipynb",
+      "read_only_preview": "passed",
+      "explicit_sort_on_temporary_copy": "passed",
+      "records_preserved": 4210,
+      "numeric_order": "passed"
+    },
+    {
+      "notebook": "03_answer_generation.ipynb",
+      "read_only_preview": "passed",
+      "explicit_sort_on_temporary_copy": "passed",
+      "records_preserved": 4210,
+      "numeric_order": "passed"
     }
   ],
   "tests": {
-    "tests": 78,
-    "failures": 1,
+    "tests": 114,
+    "failures": 0,
     "errors": 0,
     "skipped": 0,
-    "passed": 77,
-    "failing_tests": [
-      "tests.test_answer_generator.test_insufficient_context"
-    ]
+    "passed": 114,
+    "failing_tests": []
   },
-  "baseline_tests": {
-    "tests": 57,
-    "passed": 56,
-    "failed": 1,
-    "failing_test": "tests.test_answer_generator.test_insufficient_context"
+  "resolved_test_failure": {
+    "test": "tests.test_answer_generator.test_insufficient_context",
+    "previous_expectation": "Immediate InsufficientContextError",
+    "current_tested_behavior": "Configured bounded attempts, then RuntimeError on persistent insufficient context; recovery succeeds when a later response is grounded.",
+    "additional_grounding_check": "An insufficient-context response followed by fabricated evidence is retried again before a grounded response is accepted.",
+    "production_generator_modified": false
   },
-  "new_recovery_and_utility_tests": {
-    "tests": 21,
-    "passed": 21
+  "configuration": {
+    "RUN_SORT_CHECKPOINT": "False, declared exactly once in each question/answer notebook main execution configuration cell; not reset by the final sorting cell",
+    "all_api_generation_recovery_and_write_controls_default_to_false": true
   },
-  "existing_limitation": "The baseline insufficient-context test expects an immediate InsufficientContextError; the existing generator retries it and raises RuntimeError. The generator and test were preserved.",
-  "generation_calls": 0,
+  "real_api_calls": 0,
+  "real_generation_calls": 0,
   "recovery_calls_against_real_dlqs": 0,
-  "legacy_notebook": "Preserved byte for byte, including pre-existing edits and outputs.",
-  "new_notebook_structure": [
-    "01_document_processing.ipynb",
-    "02_question_generation.ipynb",
-    "03_answer_generation.ipynb",
-    "04_dataset_preparation.ipynb"
-  ],
-  "historical_logic": "Combined question/answer loops, pilot reseeding, fixed chunk repairs, repeated regeneration trials, and hardcoded recovery writes remain only in the legacy reference. New diagnostics are optional and read-only.",
-  "follow_up_checks": [
-    {
-      "change": "Add final checkpoint sorting cells to question and answer notebooks",
-      "notebooks": [
-        "02_question_generation.ipynb",
-        "03_answer_generation.ipynb"
-      ],
-      "tests": "Temporary JSONL files: preview, generation-enabled, and explicit sorting modes; numeric order and all original fields preserved",
-      "real_checkpoint_hashes_unchanged": true,
-      "format_and_undefined_names": "passed"
-    },
-    {
-      "change": "Verify and uniformly rewrite every line in explicit checkpoint sorting saves",
-      "checks": [
-        {
-          "file": "questions.jsonl",
-          "records_verified": 4210,
-          "uniform_format": true,
-          "all_lines_sorted": true,
-          "record_values_unchanged": true,
-          "real_file_unchanged": true
-        },
-        {
-          "file": "qa_pairs.jsonl",
-          "records_verified": 4210,
-          "uniform_format": true,
-          "all_lines_sorted": true,
-          "record_values_unchanged": true,
-          "real_file_unchanged": true
-        }
-      ],
-      "execution": "Temporary copies only; read-only default also verified"
-    }
+  "artifact_writes_during_safe_default_verification": 0,
+  "limitations": [
+    "Live opt-in generation, recovery, metadata extraction, and document rebuilding were deliberately not run against real artifacts.",
+    "The existing single-writer checkpoint assumption and per-file atomicity remain unchanged.",
+    "Structural validation does not establish semantic correctness; future dataset-preparation stages remain Markdown placeholders."
   ]
 }

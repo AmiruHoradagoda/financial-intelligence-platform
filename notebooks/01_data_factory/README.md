@@ -62,7 +62,10 @@ read-only. Restart the kernel after Python implementation changes or changes to
 The last cell in each generation notebook sorts its saved checkpoint by numeric  
 chunk ID and question number. It saves automatically when `RUN_GENERATION` or  
 `RUN_RECOVERY` is enabled. To sort an existing checkpoint separately, set  
-`RUN_SORT_CHECKPOINT=True` in that last cell. With all flags disabled, it only  
+`RUN_SORT_CHECKPOINT=True` in the main execution configuration cell, run that
+configuration cell, then run the final sorting cell. The flag defaults to
+`False` alongside the other execution controls and is not reset in the sorting
+cell. With all flags disabled, it only  
 previews the order. Sorting preserves every record field and changes row order  
 only; the save uses the shared atomic JSONL writer.
 
@@ -121,8 +124,20 @@ are recorded in `verification.json`. No real generation or recovery is run as
 part of this refactor. The legacy notebook and existing data artifacts are  
 checked byte for byte against pre-refactor SHA-256 hashes.
 
-The existing full-suite failure `test_answer_generator.test_insufficient_context`  
-also occurred before this refactor: the test expects an immediate  
-`InsufficientContextError`, while the current generator retries it and ultimately  
-raises `RuntimeError`. This behavior and the test are left unchanged because  
-changing answer-generation policy is outside this organizational refactor.
+The insufficient-context tests now match the existing bounded retry behavior:
+a grounded response after an insufficient-context response succeeds, while
+persistent insufficient context exhausts the configured attempt count and raises
+`RuntimeError`. A separate recovery test verifies that fabricated evidence is
+still rejected before a later grounded answer is accepted. Generation code,
+prompts, and grounding rules are unchanged.
+
+The final full suite passed **114 tests**, including all pipeline and recovery
+tests. All four notebooks passed `nbformat`, syntax, undefined-name, execution
+control, and fresh-kernel safe-default checks from unrelated working directories.
+Verification blocks API clients, generation/recovery entry points, and artifact
+writers; all dataset files are also checked with before/after SHA-256 hashes.
+
+The notebook files are saved with **empty outputs and cleared execution counts**.
+Verification executes in-memory copies and does not save their runtime outputs.
+Optional generation, recovery, and document rebuilding were not exercised against
+real artifacts; their focused tests use mocked clients and temporary files.
