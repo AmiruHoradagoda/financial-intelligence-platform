@@ -1,188 +1,144 @@
-# Data Factory stages
+# Data Factory — Operation Ledger-Mind
 
-The original [`../01_data_factory.ipynb`](../01_data_factory.ipynb) remains the  
-unchanged legacy reference. Keep it for the final assignment until the required  
-submission format is confirmed. The unrelated fine-tuning, RAG, and evaluation  
-notebooks are not part of this refactor.
+The Data Factory converts the [Uber 2024 Annual Report](../../data/raw/2024-Annual-Report.pdf) into a structured Q/A dataset for supervised fine-tuning and RAG evaluation.
 
-| Order | Notebook | Required inputs | Outputs on explicit opt-in |
-| --- | --- | --- | --- |
-| 1 | [Document processing](01_document_processing.ipynb) | `data/raw/2024-Annual-Report.pdf`; existing processed artifacts for default inspection | `pages.jsonl`, `cleaned_pages.jsonl`, `metadata.jsonl`, `chunks.jsonl` under `data/processed/` |
-| 2 | [Question generation](02_question_generation.ipynb) | `data/processed/chunks.jsonl` | `full_generation/questions.jsonl`, `full_generation/failed_questions.jsonl` |
-| 3 | [Answer generation](03_answer_generation.ipynb) | Saved chunks and `full_generation/questions.jsonl` | `full_generation/qa_pairs.jsonl`, `full_generation/failed_answers.jsonl` |
-| 4 | [Dataset preparation](04_dataset_preparation.ipynb) | Saved chunks, final questions, final Q/A pairs | Quality charts, validated/train/golden files, warning and FAIL sidecars, statistics |
+## 1\. Workflow
 
-All `full_generation/` paths above are relative to `data/processed/`.  
-The generated dataset already exists. You can run stage 4 immediately to inspect  
-it; there is no need to regenerate earlier stages.
-
-## Environment and execution
-
-Use the project's configured `.venv` Python kernel. The package must be installed  
-in that environment, so paths resolve from `utils/config.py` regardless of the  
-notebook working directory. From the repository root, if necessary:
-
-```
-uv pip install --python .venv\Scripts\python.exe --no-deps -e .
-```
-
-This command only registers the existing project; it does not install missing  
-dependencies. Use the already configured project environment. Select that  
-interpreter in your notebook editor, restart the kernel, and run cells top to  
-bottom. Each notebook includes its own imports and loads inputs from disk.  
-Missing required artifacts produce an actionable error rather than starting  
-generation automatically.
-
-Default execution only reads artifacts and displays reports. No LLM client is  
-created, API request made, checkpoint written, or active DLQ reconciled with all  
-flags left at `False`. Source table inspection is separately optional and  
-read-only. Restart the kernel after Python implementation changes or changes to  
-`.env`; no repeated module reloads are required. Never print API keys.
-
-## Explicit generation and resume
-
-*   Document processing: `RUN_DOCUMENT_PROCESSING=True` rebuilds and exports source  
-    artifacts using the existing algorithms. Existing Q/A records refer to their  
-    chunk IDs and source content, so leave this disabled for the generated dataset.  
-    `RUN_METADATA_EXTRACTION=True` permits metadata extraction only when the saved  
-    metadata file is absent. Both are disabled by default.
-*   Questions: `RUN_LLM_TESTS=True` enables optional API checks;  
-    `RUN_PILOT=True` generates inspection-only pilot results in memory.  
-    `RUN_GENERATION=True` selects incomplete or invalid saved question batches,  
-    limited by `BATCH_SIZE`, and calls the existing question pipeline. It requires  
-    exactly 10 valid questions and the expected IDs per chunk.
-*   Answers: `RUN_PILOT=True` generates sample answers in memory.  
-    `RUN_GENERATION=True` selects incomplete or invalid answer batches only where  
-    complete valid questions already exist. It never regenerates questions.
-*   To resume, restart the appropriate notebook, retain the checkpoint files, and  
-    enable the relevant generation flag. Completed valid batches are skipped;  
-    smaller batch sizes allow controlled runs. Keep `RUN_GENERATION=False` when  
-    only inspecting completion.
-
-The last cell in each generation notebook sorts its saved checkpoint by numeric  
-chunk ID and question number. It saves automatically when `RUN_GENERATION` or  
-`RUN_RECOVERY` is enabled. To sort an existing checkpoint separately, set  
-`RUN_SORT_CHECKPOINT=True` in the main execution configuration cell, run that
-configuration cell, then run the final sorting cell. The flag defaults to
-`False` alongside the other execution controls and is not reset in the sorting
-cell. With all flags disabled, it only  
-previews the order. Sorting preserves every record field and changes row order  
-only; the save uses the shared atomic JSONL writer.
-
-Generation uses the configured models without changing them. Every opt-in cell  
-closes its LLM client in `finally`. API checks, pilots, generation, and recovery  
-can consume API quota when enabled.
-
-## Recovery and checkpoint behavior
-
-Leave `RUN_RECOVERY=False` for read-only failure inspection. Set it to `True` in  
-stage 2 or 3 only when you explicitly want to reconcile the active failure log  
-and retry failures. These operations are implemented in `question_recovery.py`  
-and `answer_recovery.py` with explicit paths and parameters.
-
-Recovery deduplicates failure records by chunk ID, retaining the latest record.  
-It removes only failures whose saved batches meet the existing completion and  
-validation rules. Unknown IDs and unresolved failures are retained. Answer  
-recovery also retains failures blocked by missing/invalid questions and checks  
-that saved answers match the current question text, category, IDs, and evidence.  
-Insufficient-context behavior is unchanged.
-
-API and HTTPX transport interruptions stop recovery gracefully. DLQs are  
-reconciled in `finally`, including after a keyboard interruption, so successful  
-checkpoints are retained. An interruption report contains only its error type  
-and API status code. No credentials or response payloads are displayed.
-
-Only one process/notebook should write a given artifact at a time. The shared  
-JSONL writer replaces each checkpoint atomically using a temporary file on the  
-same filesystem. Existing successful batches are retained when another batch  
-fails validation. Atomicity applies to each file; it is not a transaction across  
-all artifacts. Do not delete/reset checkpoints or seed them from pilot files.
-
-## Diagnostics and dataset preparation
-
-Use `DIAGNOSTIC_CHUNK_ID` in the question or answer notebook for optional source,  
-question, and failure inspection. The historical hardcoded repairs, repeated  
-generation trials, chunk-specific checkpoint replacement, and combined  
-question/answer loops remain in the legacy notebook rather than executing in the  
-normal stage workflow. No historical correction is applied automatically.
-
-Stage 4 is a visual dataset-quality report followed by a simple preparation and
-split workflow. It reuses the unchanged validator and `split_by_chunk` helper.
-The notebook contains no LLM review, manual decisions, corrections, approval
-steps, semantic checkpoints, or unresolved-review export gate. Reusable review
-functions and their tests are preserved outside the notebook.
-
-Run it top to bottom to see summary tables and matplotlib charts for:
-
-1. Dataset counts, expected-ID coverage, duplicate IDs, and missing records.
-2. PASS_INITIAL_CHECKS / REVIEW / FAIL counts and percentages.
-3. Hard-fact, strategic-summary, and stylistic/creative category counts.
-4. Numerical, context-dependent, and duplicate-question warning counts.
-5. Question/answer word-count histograms and min/max/mean/median.
-6. Q/A pairs per source chunk.
-7. Train/golden-test sizes and actual split percentages.
-8. Category counts in each partition.
-
-Matplotlib is declared in both dependency files and installed in the project
-venv. Use `uv pip install --python .venv\Scripts\python.exe matplotlib` if setting
-up an existing environment without it, then select/restart the project kernel.
-
-Stage 4 has one execution switch: **`RUN_EXPORT=False`**. Default execution only
-reads the saved inputs, computes metrics, displays plots, and previews the split.
-There are no LLM API calls. Set **`RUN_EXPORT=True`** in its setup cell and rerun
-from that cell to save:
-
-| Output | Contents |
+| Notebook | Responsibility |
 | --- | --- |
-| `data/datasets/validated_qa_pairs.jsonl` | All PASS_INITIAL_CHECKS and REVIEW records, unchanged |
-| `data/datasets/train.jsonl` | Training partition |
-| `data/datasets/golden_test_set.jsonl` | Held-out partition for later evaluation, never fine-tuning |
-| `data/datasets/qa_validation_warnings.jsonl` | Original records with warning details and validation status |
-| `data/datasets/excluded_qa_pairs.jsonl` | FAIL records with their original data and validation errors |
-| `artifacts/results/dataset_statistics.json` | Counts, coverage, warning/status distributions, lengths, split and source hashes |
+| [01\_document\_processing](01_document_processing.ipynb) | PDF extraction, cleaning, metadata extraction and 1,500-character chunking |
+| [02\_question\_generation](02_question_generation.ipynb) | Generate 10 grounded questions per chunk |
+| [03\_answer\_generation](03_answer_generation.ipynb) | Generate source-grounded answers |
+| [04\_dataset\_preparation](04_dataset_preparation.ipynb) | Quality analysis, visualization and train/test split |
 
-REVIEW warnings are documented and **do not block export**. FAIL records are
-excluded from the prepared dataset. Missing records, duplicate IDs, incomplete
-chunks, or question/answer identity/source alignment failures block export.
-Original checkpoints are protected by path checks and SHA-256 comparisons.
-Existing differing outputs, including golden-test data, raise an error; identical
-outputs are not rewritten. All destinations are preflighted. Writes are atomic
-per file, not a transaction across all files. Actual exported-file SHA-256 hashes
-are displayed after a successful save.
+## 2\. Execution
 
-The seeded split keeps entire chunks together and reserves duplicate-question
-chunks for training. It checks chunk IDs, question IDs, normalized exact question
-text, and record accounting. The actual split is approximately 80/20; this does
-not guarantee matching category proportions. The charts make that comparison
-visible.
+Use the project's `.venv` Python kernel and run notebooks in order.
 
-The current original dataset contains **421 chunks, 4,210 questions, and 4,210
-Q/A pairs**, with **4,168 PASS_INITIAL_CHECKS, 42 REVIEW, and zero FAIL**. All 4,210
-pairs are retained, with a preview split of **3,370 train / 840 golden-test pairs**
-from **337 / 84 chunks**. All four duplicate-question groups stay in training.
+All write and API execution flags are disabled by default.
 
-These results measure structural/evidence checks, **not semantic or factual
-accuracy**. Known quality concerns remain in the unchanged REVIEW records for
-this initial experiment; warnings do not establish which claims are correct.
-The `validated_qa_pairs.jsonl` filename does not certify semantic correctness.
-This notebook does not launch fine-tuning.
+| Flag | Purpose |
+| --- | --- |
+| `RUN_DOCUMENT_PROCESSING` | Rebuild document artifacts |
+| `RUN_PILOT` | Test generation on a small sample |
+| `RUN_GENERATION` | Generate missing question or answer batches |
+| `RUN_RECOVERY` | Retry unresolved failed batches |
+| `RUN_SORT_CHECKPOINT` | Sort saved records |
+| `RUN_EXPORT` | Export prepared datasets |
 
-## Verification
+Existing checkpoints support resumable generation. Completed valid batches are skipped.
 
-Last verified: **2026-12-08**. The full pytest suite passed **142 tests**; reusable
-review functions and tests are unchanged. `nbformat`, syntax, undefined-name
-checks, and fresh-kernel execution from an unrelated temporary directory passed.
-API clients and artifact writers were blocked during default execution. Seven
-matplotlib figures containing ten chart panels rendered successfully.
+For an already generated dataset, run [notebook 04](04_dataset_preparation.ipynb) directly with `RUN_EXPORT=True` to export the final datasets.
 
-Additional checks used temporary output paths to verify the unchanged-record
-export and warning sidecar, FAIL exclusion/audit, question-alignment blocking,
-missing-record blocking, duplicate-ID blocking, idempotent exports, and protection
-of an existing differing golden set. Original dataset and package-file SHA-256
-hashes and the `data/` / `artifacts/` file sets remained unchanged. No real API
-calls or real artifact exports were performed. Details are in `verification.json`.
+## 3\. Dataset Overview
 
-The simplified notebook is saved with cleared execution counts and empty outputs
-so that stale manual-review results do not appear as current results. Run all
-cells to display the current charts. Verification executes in-memory copies and
-does not save their outputs to the source notebook.
+| Metric | Result | Meaning |
+| --- | --- | --- |
+| [Source chunks](../../data/processed/chunks.jsonl) | 421 | Number of document segments |
+| Chunk size | 1,500 characters | Maximum source context per chunk |
+| Questions per chunk | 10 | Target generation density |
+| [Generated questions](../../data/processed/full_generation/questions.jsonl) | 4,210 | Total generated questions |
+| [Q/A pairs](../../data/processed/full_generation/qa_pairs.jsonl) | 4,210 | Total question-answer records |
+| Chunk coverage | 100% | All expected chunks have complete batches |
+| Missing records | 0 | All expected record IDs exist |
+| Duplicate IDs | 0 | Every record has a unique identifier |
+
+## 4\. Dataset Quality Metrics
+
+### Validation Status
+
+| Status | Count | Percentage | Meaning |
+| --- | --- | --- | --- |
+| PASS\_INITIAL\_CHECKS | 4,168 | 99.00% | Passed deterministic validation |
+| REVIEW | 42 | 1.00% | Contains potential quality concerns |
+| FAIL | 0 | 0.00% | Failed mandatory validation checks |
+
+[Validation](../../src/financial_intelligence/data_factory/dataset_validator.py) covers record integrity, question-answer alignment, source metadata, evidence grounding and numerical screening.
+
+### Warning Distribution
+
+| Warning | Count | Meaning |
+| --- | --- | --- |
+| Unverified numerical values | 25 | Answer contains numbers not detected in the source or permitted metadata |
+| Context-dependent questions | 8 | Question may require surrounding context |
+| Duplicate question text | 9 | Identical normalized questions occur multiple times |
+
+Warnings indicate potential problems, not confirmed errors.
+
+### Question Category Distribution
+
+| Category | Count | Percentage |
+| --- | --- | --- |
+| Hard facts | 1,693 | 40.21% |
+| Strategic summaries | 1,260 | 29.93% |
+| Stylistic/creative | 1,257 | 29.86% |
+
+Category distribution measures dataset diversity across factual recall, contextual synthesis and stylistic response generation.
+
+### Question and Answer Length
+
+| Metric (words) | Question | Answer |
+| --- | --- | --- |
+| Minimum | 8 | 5 |
+| Maximum | 43 | 234 |
+| Mean | 21.95 | 38.88 |
+| Median | 22 | 35 |
+
+Length statistics help understand response complexity and inform training sequence-length selection. Actual token lengths are measured during fine-tuning.
+
+## 5\. Dataset Preparation
+
+Retain PASS\_INITIAL\_CHECKS and REVIEW records.
+
+Exclude FAIL records and preserve their validation errors.
+
+Preserve warnings separately for future analysis.
+
+Keep [original generation checkpoints](../../data/processed/full_generation/) unchanged.
+
+## 6\. Train/Test Split
+
+The dataset is split by source chunk using random seed `42`.
+
+| Metric | Training | Golden Test |
+| --- | --- | --- |
+| Q/A pairs | 3,370 | 840 |
+| Source chunks | 337 | 84 |
+| Percentage | 80.05% | 19.95% |
+| Hard facts | 1,354 | 339 |
+| Strategic summaries | 1,010 | 250 |
+| Stylistic/creative | 1,006 | 251 |
+
+[Chunk-level splitting](../../src/financial_intelligence/data_factory/dataset_preparation.py) prevents shared source chunks between partitions. Exact duplicate-question groups are reserved for training to reduce evaluation leakage.
+
+The golden test set is reserved exclusively for evaluation.
+
+## 7\. Output Artifacts
+
+[data/datasets/](../../data/datasets/)
+
+- [validated_qa_pairs.jsonl](../../data/datasets/validated_qa_pairs.jsonl)
+- [train.jsonl](../../data/datasets/train.jsonl)
+- [golden_test_set.jsonl](../../data/datasets/golden_test_set.jsonl)
+- [qa_validation_warnings.jsonl](../../data/datasets/qa_validation_warnings.jsonl)
+- [excluded_qa_pairs.jsonl](../../data/datasets/excluded_qa_pairs.jsonl)
+
+[artifacts/results/](../../artifacts/results/)
+
+- [dataset_statistics.json](../../artifacts/results/dataset_statistics.json)
+
+SHA-256 hashes support artifact integrity and reproducibility.
+
+## 8\. Verification and Limitations
+
+[Unit tests](../../tests/): 142/142 passed (reported).
+
+Dataset integrity checks: 13/13 passed.
+
+No shared chunk IDs or exact normalized questions across partitions.
+
+No additional LLM calls during dataset preparation.
+
+The 99% structural validation pass rate does not represent semantic or factual accuracy. REVIEW records are retained for the initial experiment, and semantic leakage through paraphrased or repeated facts remains possible.
+
+See [verification.json](verification.json) for detailed verification results.
