@@ -1,6 +1,6 @@
 {
   "verification_date": "2026-12-08",
-  "scope": "Completed semantic review, manual decisions, validated export, chunk-level split, and statistics in stage 4; verified safe defaults without real API calls or artifact exports.",
+  "scope": "Simplified stage 4 to visual structural-quality metrics, unchanged PASS/REVIEW retention, FAIL auditing, and the existing chunk split. Removed review/approval workflows from notebook execution; preserved reusable functions and tests.",
   "artifacts": [
     {
       "path": "data/processed/chunks.jsonl",
@@ -269,57 +269,13 @@
       "undefined_names": "passed",
       "execution_controls": [
         {
-          "name": "RUN_LLM_REVIEW",
+          "name": "RUN_EXPORT",
           "value": false,
-          "cell_index": 4
-        },
-        {
-          "name": "APPLY_MANUAL_REVIEW",
-          "value": false,
-          "cell_index": 4
-        },
-        {
-          "name": "SAVE_REVIEW_ARTIFACTS",
-          "value": false,
-          "cell_index": 4
-        },
-        {
-          "name": "RUN_DATASET_EXPORT",
-          "value": false,
-          "cell_index": 4
-        },
-        {
-          "name": "RUN_SPLIT_EXPORT",
-          "value": false,
-          "cell_index": 4
-        },
-        {
-          "name": "RUN_STATISTICS_EXPORT",
-          "value": false,
-          "cell_index": 4
-        },
-        {
-          "name": "ALLOW_OVERWRITE_EXPORTS",
-          "value": false,
-          "cell_index": 4
-        },
-        {
-          "name": "ALLOW_REPLACE_GOLDEN_TEST",
-          "value": false,
-          "cell_index": 4
+          "cell_index": 2
         }
       ],
-      "saved_outputs": 7,
-      "existing_execution_counts": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10
-      ]
+      "saved_outputs": 0,
+      "existing_execution_counts": []
     }
   ],
   "fresh_kernel_safe_execution": [
@@ -353,7 +309,7 @@
     {
       "notebook": "04_dataset_preparation.ipynb",
       "status": "passed",
-      "executed_code_cells": 15,
+      "executed_code_cells": 10,
       "fresh_kernel": true,
       "working_directory": "unrelated temporary directory",
       "api_and_artifact_writers_blocked": true,
@@ -362,7 +318,7 @@
   ],
   "saved_notebook_outputs": {
     "stages_1_to_3": "Empty outputs and cleared counts.",
-    "stage_4": "Preserved seven pre-existing output blocks and their counts; all new cells have no outputs or execution counts.",
+    "stage_4": "All outputs and execution counts cleared because the previous review workflow was removed. Verified runtime charts were not saved to source.",
     "verification_runtime_outputs_persisted": false
   },
   "optional_sorting_checks": [
@@ -388,8 +344,7 @@
     "errors": 0,
     "skipped": 0,
     "failing_tests": [],
-    "preparation_tests": 28,
-    "execution": "Full pytest suite with cache disabled and a unique temporary basetemp; mock clients and temporary fixture exports only."
+    "execution": "Full pytest suite, no cache provider, unique temporary basetemp; no changes to existing tests."
   },
   "resolved_test_failure": {
     "test": "tests.test_answer_generator.test_insufficient_context",
@@ -402,30 +357,21 @@
     "RUN_SORT_CHECKPOINT": "False, declared exactly once in each question/answer notebook main execution configuration cell; not reset by the final sorting cell",
     "all_api_generation_recovery_and_write_controls_default_to_false": true,
     "preparation_controls": {
-      "RUN_LLM_REVIEW": false,
-      "APPLY_MANUAL_REVIEW": false,
-      "SAVE_REVIEW_ARTIFACTS": false,
-      "RUN_DATASET_EXPORT": false,
-      "RUN_SPLIT_EXPORT": false,
-      "RUN_STATISTICS_EXPORT": false,
-      "ALLOW_OVERWRITE_EXPORTS": false,
-      "ALLOW_REPLACE_GOLDEN_TEST": false
+      "RUN_EXPORT": false
     },
-    "preparation_seed": 42,
-    "semantic_samples_per_category": 3,
-    "semantic_batch_size": 5
+    "preparation_seed": 42
   },
   "real_api_calls": 0,
   "real_generation_calls": 0,
   "recovery_calls_against_real_dlqs": 0,
   "artifact_writes_during_safe_default_verification": 0,
   "limitations": [
-    "The 42 deterministic REVIEW records remain unresolved; no human decisions were fabricated. Validated and split exports remain blocked.",
-    "Nine category samples were selected but no live semantic review was executed. Sampling or advisory review cannot establish semantic correctness for all records.",
-    "Preparation exports, decision persistence, and golden-set protection were exercised on temporary fixture data only; no real dataset or statistics artifacts were written.",
-    "Current model configuration is reported; original per-record generation model provenance is unavailable.",
-    "Writes are atomic per file and assume one writer; exports are not a multi-file transaction.",
-    "Stage 4 preserves its pre-existing saved outputs; verification does not refresh those displays in the source notebook."
+    "Structural/evidence status and warning counts do not establish semantic or factual accuracy. All 42 REVIEW records are retained unchanged, including previously identified factual-quality concerns.",
+    "Real dataset exports were not run; export correctness was checked on temporary paths containing the actual saved records.",
+    "Existing differing output files, including golden data, are protected; no overwrite/approval switches remain in the notebook.",
+    "Chunk splitting prevents exact normalized question overlap, not every possible semantic similarity. Four exact-duplicate groups are retained within training.",
+    "Writes remain atomic per file, not a multi-file transaction. Only one writer should use a given output path.",
+    "The reported configured model names describe the current environment; historical per-record generation provenance is unavailable."
   ],
   "previous_verification": {
     "verification_date": "2026-12-07",
@@ -441,7 +387,7 @@
       "failing_tests": []
     }
   },
-  "verification_target": "Current working tree; existing generation prompts and validation algorithms unchanged.",
+  "verification_target": "Current simplified working tree; existing dataset checkpoints and package modules unchanged.",
   "data_and_artifacts_file_set_unchanged": true,
   "current_task_protected_references": [
     {
@@ -464,99 +410,84 @@
     }
   ],
   "dataset_preparation_result": {
-    "total_source_chunks": 421,
-    "original_qa_pairs": 4210,
-    "structural_validation": {
+    "overview": {
+      "Source chunks": 421,
+      "Expected records": 4210,
+      "Saved questions": 4210,
+      "Saved Q/A pairs": 4210,
+      "Duplicate chunk IDs (extra rows)": 0,
+      "Duplicate question IDs (extra rows)": 0,
+      "Duplicate Q/A IDs (extra rows)": 0,
+      "Missing question IDs": 0,
+      "Missing Q/A IDs": 0,
+      "Unexpected question IDs": 0,
+      "Unexpected Q/A IDs": 0,
+      "Incomplete chunks": 0
+    },
+    "coverage_percent": {
+      "Questions": 100.0,
+      "Q/A pairs": 100.0,
+      "Complete chunks": 100.0
+    },
+    "integrity_checks": {
+      "Unique source chunk IDs": true,
+      "Total questions": true,
+      "Total Q/A pairs": true,
+      "Unique question IDs": true,
+      "Unique Q/A IDs": true,
+      "Expected question IDs": true,
+      "Expected Q/A IDs": true,
+      "Question-answer ID alignment": true,
+      "Known question chunks": true,
+      "Known answer chunks": true,
+      "All chunks complete": true,
+      "Complete validation results": true,
+      "Question-answer content and source alignment": true
+    },
+    "validation_status": {
       "PASS_INITIAL_CHECKS": 4168,
       "REVIEW": 42,
       "FAIL": 0
     },
-    "post_review_validation": {
-      "PASS_INITIAL_CHECKS": 4168,
-      "REVIEW": 42
+    "warning_counts": {
+      "CONTEXT_DEPENDENT_QUESTION": 8,
+      "UNVERIFIED_NUMERIC_VALUES": 25,
+      "DUPLICATE_QUESTION_TEXT": 9
     },
-    "semantic_review": {
-      "rubric": [
-        "factual accuracy",
-        "financial values and units",
-        "reporting periods",
-        "answer relevance",
-        "evidence support"
-      ],
-      "sample_seed": 42,
-      "sample_question_ids": [
-        "uber_2024_chunk_0326_q04",
-        "uber_2024_chunk_0057_q04",
-        "uber_2024_chunk_0013_q04",
-        "uber_2024_chunk_0189_q05",
-        "uber_2024_chunk_0168_q06",
-        "uber_2024_chunk_0153_q07",
-        "uber_2024_chunk_0096_q09",
-        "uber_2024_chunk_0071_q08",
-        "uber_2024_chunk_0374_q10"
-      ],
-      "sample_size": 9,
-      "llm_reviewed": 0,
-      "advisory_results": {},
-      "manual_decisions": 0,
-      "reviewed_unique_records": 0,
-      "record_review_coverage": 0.0,
-      "stale_advisory_reviews_ignored": 0,
-      "limitation": "Small sampled/advisory review does not establish correctness of the entire dataset."
+    "retained_records": 4210,
+    "retained_review_records": 42,
+    "excluded_fail_records": 0,
+    "category_distribution": {
+      "hard_fact": 1693,
+      "strategic_summary": 1260,
+      "stylistic_creative": 1257
     },
-    "corrected_records": 0,
-    "excluded_records": 0,
-    "invalid_records_held": 0,
-    "unresolved_review_count": 42,
-    "unresolved_question_ids": [
-      "uber_2024_chunk_0014_q09",
-      "uber_2024_chunk_0015_q08",
-      "uber_2024_chunk_0033_q10",
-      "uber_2024_chunk_0034_q08",
-      "uber_2024_chunk_0050_q08",
-      "uber_2024_chunk_0051_q07",
-      "uber_2024_chunk_0057_q09",
-      "uber_2024_chunk_0083_q07",
-      "uber_2024_chunk_0101_q08",
-      "uber_2024_chunk_0114_q10",
-      "uber_2024_chunk_0125_q09",
-      "uber_2024_chunk_0147_q07",
-      "uber_2024_chunk_0187_q10",
-      "uber_2024_chunk_0198_q04",
-      "uber_2024_chunk_0215_q10",
-      "uber_2024_chunk_0223_q07",
-      "uber_2024_chunk_0241_q09",
-      "uber_2024_chunk_0248_q01",
-      "uber_2024_chunk_0248_q09",
-      "uber_2024_chunk_0265_q01",
-      "uber_2024_chunk_0266_q01",
-      "uber_2024_chunk_0266_q03",
-      "uber_2024_chunk_0271_q01",
-      "uber_2024_chunk_0276_q10",
-      "uber_2024_chunk_0282_q08",
-      "uber_2024_chunk_0283_q09",
-      "uber_2024_chunk_0288_q08",
-      "uber_2024_chunk_0290_q08",
-      "uber_2024_chunk_0293_q01",
-      "uber_2024_chunk_0303_q10",
-      "uber_2024_chunk_0306_q10",
-      "uber_2024_chunk_0307_q10",
-      "uber_2024_chunk_0311_q02",
-      "uber_2024_chunk_0319_q01",
-      "uber_2024_chunk_0362_q08",
-      "uber_2024_chunk_0369_q02",
-      "uber_2024_chunk_0370_q03",
-      "uber_2024_chunk_0374_q03",
-      "uber_2024_chunk_0379_q01",
-      "uber_2024_chunk_0398_q10",
-      "uber_2024_chunk_0400_q08",
-      "uber_2024_chunk_0415_q02"
-    ],
-    "retained_candidate_count": 4210,
-    "final_validated_count": null,
-    "export_ready": false,
-    "preview_train_records": 3370,
-    "preview_golden_test_records": 840,
+    "length_statistics_words": {
+      "Question": {
+        "min": 8.0,
+        "max": 43.0,
+        "mean": 21.95,
+        "median": 22.0
+      },
+      "Answer": {
+        "min": 5.0,
+        "max": 234.0,
+        "mean": 38.88,
+        "median": 35.0
+      }
+    },
+    "train_records": 3370,
+    "golden_test_records": 840,
+    "train_categories": {
+      "hard_fact": 1354,
+      "strategic_summary": 1010,
+      "stylistic_creative": 1006
+    },
+    "golden_test_categories": {
+      "hard_fact": 339,
+      "strategic_summary": 250,
+      "stylistic_creative": 251
+    },
     "split": {
       "seed": 42,
       "strategy": "Seeded chunk split; all duplicate-question chunks reserved for training",
@@ -577,79 +508,369 @@
       "test_record_ratio": 0.1995249406175772
     },
     "split_error": null,
-    "category_distribution": {
-      "candidates": {
-        "hard_fact": 1693,
-        "strategic_summary": 1260,
-        "stylistic_creative": 1257
-      },
-      "train": {
-        "hard_fact": 1354,
-        "strategic_summary": 1010,
-        "stylistic_creative": 1006
-      },
-      "golden_test": {
-        "hard_fact": 339,
-        "strategic_summary": 250,
-        "stylistic_creative": 251
-      }
+    "export_ready": true,
+    "semantic_accuracy_verified": false,
+    "preparation_policy": "Retain PASS_INITIAL_CHECKS and REVIEW unchanged; exclude FAIL with audit. No manual or AI proposals applied.",
+    "configured_models": {
+      "question": "gemini-3.5-flash-lite",
+      "answer": "gemini-3.5-flash-lite"
     },
-    "length_statistics": {
-      "question_characters": {
-        "min": 52,
-        "max": 288,
-        "mean": 148.93,
-        "median": 148.0
-      },
-      "question_words": {
-        "min": 8,
-        "max": 43,
-        "mean": 21.95,
-        "median": 22.0
-      },
-      "answer_characters": {
-        "min": 31,
-        "max": 1258,
-        "mean": 266.3,
-        "median": 238.0
-      },
-      "answer_words": {
-        "min": 5,
-        "max": 234,
-        "mean": 38.88,
-        "median": 35.0
-      }
-    },
-    "configured_generation_models": {
-      "question_model": "gemini-3.5-flash-lite",
-      "answer_model": "gemini-3.5-flash-lite"
-    },
-    "model_provenance_note": "Current configuration only; original records do not record per-record generation models.",
+    "model_provenance_note": "Current configuration; per-record historical generation models were not saved.",
     "source_sha256": {
       "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\processed\\chunks.jsonl": "5d8fae31d8e2181304ca7cb38cd1e67b6153c5d2f464f905df519a4458ca1619",
       "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\processed\\full_generation\\questions.jsonl": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf",
       "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\processed\\full_generation\\qa_pairs.jsonl": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190"
-    },
-    "exported_datasets": {
-      "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\datasets\\validated_qa_pairs.jsonl": {
-        "exists": false,
-        "sha256": null,
-        "matches_current_preview": null
+    }
+  },
+  "real_semantic_review_calls": 0,
+  "notebook_simplification": {
+    "date": "2026-12-08",
+    "fresh_kernel_default_execution": "passed",
+    "api_and_artifact_writers_blocked": true,
+    "figure_count": 7,
+    "plot_panels": 10,
+    "outputs_saved_to_notebook": false,
+    "nbformat_syntax_undefined_names": "passed",
+    "policy_and_export_checks": [
+      "Temporary export preserves all PASS/REVIEW records and saves warning/FAIL sidecars and valid JSON statistics",
+      "Identical exports are idempotent, including existing golden data",
+      "Differing golden output is rejected before other files are written",
+      "Evidence FAIL is excluded with original record/errors; REVIEW records remain eligible",
+      "Question/answer identity mismatch blocks export even when its FAIL row is filtered",
+      "missing record integrity check blocks preparation/export",
+      "duplicate record integrity check blocks preparation/export"
+    ],
+    "actual_results": {
+      "overview": {
+        "Source chunks": 421,
+        "Expected records": 4210,
+        "Saved questions": 4210,
+        "Saved Q/A pairs": 4210,
+        "Duplicate chunk IDs (extra rows)": 0,
+        "Duplicate question IDs (extra rows)": 0,
+        "Duplicate Q/A IDs (extra rows)": 0,
+        "Missing question IDs": 0,
+        "Missing Q/A IDs": 0,
+        "Unexpected question IDs": 0,
+        "Unexpected Q/A IDs": 0,
+        "Incomplete chunks": 0
       },
-      "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\datasets\\train.jsonl": {
-        "exists": false,
-        "sha256": null,
-        "matches_current_preview": null
+      "coverage_percent": {
+        "Questions": 100.0,
+        "Q/A pairs": 100.0,
+        "Complete chunks": 100.0
       },
-      "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\datasets\\golden_test_set.jsonl": {
-        "exists": false,
-        "sha256": null,
-        "matches_current_preview": null
+      "integrity_checks": {
+        "Unique source chunk IDs": true,
+        "Total questions": true,
+        "Total Q/A pairs": true,
+        "Unique question IDs": true,
+        "Unique Q/A IDs": true,
+        "Expected question IDs": true,
+        "Expected Q/A IDs": true,
+        "Question-answer ID alignment": true,
+        "Known question chunks": true,
+        "Known answer chunks": true,
+        "All chunks complete": true,
+        "Complete validation results": true,
+        "Question-answer content and source alignment": true
+      },
+      "validation_status": {
+        "PASS_INITIAL_CHECKS": 4168,
+        "REVIEW": 42,
+        "FAIL": 0
+      },
+      "warning_counts": {
+        "CONTEXT_DEPENDENT_QUESTION": 8,
+        "UNVERIFIED_NUMERIC_VALUES": 25,
+        "DUPLICATE_QUESTION_TEXT": 9
+      },
+      "retained_records": 4210,
+      "retained_review_records": 42,
+      "excluded_fail_records": 0,
+      "category_distribution": {
+        "hard_fact": 1693,
+        "strategic_summary": 1260,
+        "stylistic_creative": 1257
+      },
+      "length_statistics_words": {
+        "Question": {
+          "min": 8.0,
+          "max": 43.0,
+          "mean": 21.95,
+          "median": 22.0
+        },
+        "Answer": {
+          "min": 5.0,
+          "max": 234.0,
+          "mean": 38.88,
+          "median": 35.0
+        }
+      },
+      "train_records": 3370,
+      "golden_test_records": 840,
+      "train_categories": {
+        "hard_fact": 1354,
+        "strategic_summary": 1010,
+        "stylistic_creative": 1006
+      },
+      "golden_test_categories": {
+        "hard_fact": 339,
+        "strategic_summary": 250,
+        "stylistic_creative": 251
+      },
+      "split": {
+        "seed": 42,
+        "strategy": "Seeded chunk split; all duplicate-question chunks reserved for training",
+        "train_chunks": 337,
+        "test_chunks": 84,
+        "duplicate_question_groups": 4,
+        "duplicate_question_chunks_reserved_for_training": [
+          "uber_2024_chunk_0198",
+          "uber_2024_chunk_0248",
+          "uber_2024_chunk_0266",
+          "uber_2024_chunk_0271",
+          "uber_2024_chunk_0319",
+          "uber_2024_chunk_0369",
+          "uber_2024_chunk_0374",
+          "uber_2024_chunk_0379"
+        ],
+        "train_record_ratio": 0.8004750593824228,
+        "test_record_ratio": 0.1995249406175772
+      },
+      "split_error": null,
+      "export_ready": true,
+      "semantic_accuracy_verified": false,
+      "preparation_policy": "Retain PASS_INITIAL_CHECKS and REVIEW unchanged; exclude FAIL with audit. No manual or AI proposals applied.",
+      "configured_models": {
+        "question": "gemini-3.5-flash-lite",
+        "answer": "gemini-3.5-flash-lite"
+      },
+      "model_provenance_note": "Current configuration; per-record historical generation models were not saved.",
+      "source_sha256": {
+        "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\processed\\chunks.jsonl": "5d8fae31d8e2181304ca7cb38cd1e67b6153c5d2f464f905df519a4458ca1619",
+        "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\processed\\full_generation\\questions.jsonl": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf",
+        "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\processed\\full_generation\\qa_pairs.jsonl": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190"
       }
     },
-    "review_decisions_sha256": null,
-    "exclusion_audit_path": "D:\\_zuuCrew\\AI_Engineering_esentials\\projects\\mini-proj1\\financial-intelligence-platform\\data\\datasets\\excluded_qa_pairs.jsonl",
-    "golden_test_policy": "Evaluation only; never use the golden test set for fine-tuning."
+    "protected_files": [
+      {
+        "path": "data/processed/chunks.jsonl",
+        "before_sha256": "5d8fae31d8e2181304ca7cb38cd1e67b6153c5d2f464f905df519a4458ca1619",
+        "after_sha256": "5d8fae31d8e2181304ca7cb38cd1e67b6153c5d2f464f905df519a4458ca1619"
+      },
+      {
+        "path": "data/processed/cleaned_pages.jsonl",
+        "before_sha256": "970d6ef6c86c277d6602d11ed758cee95f63262a1e2dda10fea8425f00573547",
+        "after_sha256": "970d6ef6c86c277d6602d11ed758cee95f63262a1e2dda10fea8425f00573547"
+      },
+      {
+        "path": "data/processed/metadata.jsonl",
+        "before_sha256": "9fa3fa1314b12b1f0230a2c13a36f76d484557aaf538636fa49c52f335122efb",
+        "after_sha256": "9fa3fa1314b12b1f0230a2c13a36f76d484557aaf538636fa49c52f335122efb"
+      },
+      {
+        "path": "data/processed/pages.jsonl",
+        "before_sha256": "6a99930b8459f1d3f1a4be55455397cc39ab8fcc14c4a1559c7e158395bf84aa",
+        "after_sha256": "6a99930b8459f1d3f1a4be55455397cc39ab8fcc14c4a1559c7e158395bf84aa"
+      },
+      {
+        "path": "data/processed/qa_pairs_pilot.jsonl",
+        "before_sha256": "8ab6dbdacc26cbf52be91cfd8f77f8f988cde1bfccb743d1203c639c82cd9a8d",
+        "after_sha256": "8ab6dbdacc26cbf52be91cfd8f77f8f988cde1bfccb743d1203c639c82cd9a8d"
+      },
+      {
+        "path": "data/processed/questions_pilot.jsonl",
+        "before_sha256": "c44e2de8723dbc5ecd02475f88b040c29c0dc33cd8935d42cb16293b88679ff4",
+        "after_sha256": "c44e2de8723dbc5ecd02475f88b040c29c0dc33cd8935d42cb16293b88679ff4"
+      },
+      {
+        "path": "data/processed/full_generation/failed_answers.jsonl",
+        "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "data/processed/full_generation/failed_questions.jsonl",
+        "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "data/processed/full_generation/qa_pairs.jsonl",
+        "before_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190",
+        "after_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190"
+      },
+      {
+        "path": "data/processed/full_generation/questions.jsonl",
+        "before_sha256": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf",
+        "after_sha256": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf"
+      },
+      {
+        "path": "data/raw/2024-Annual-Report.pdf",
+        "before_sha256": "c383510ddd3de2b41374bdd69440ef3fb6101760c3e89eaf584c0093db0a15fb",
+        "after_sha256": "c383510ddd3de2b41374bdd69440ef3fb6101760c3e89eaf584c0093db0a15fb"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/answer_generator.py",
+        "before_sha256": "d33b8f435e3ef59acd3d3c2de97ca4ec85826c4d4d4cd6ea9e936b9e37345a0c",
+        "after_sha256": "d33b8f435e3ef59acd3d3c2de97ca4ec85826c4d4d4cd6ea9e936b9e37345a0c"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/answer_recovery.py",
+        "before_sha256": "40c3f4454cc9219752ffa03b1c70d1a20cc48fd215e1b4ff32ebab7aeff04ce0",
+        "after_sha256": "40c3f4454cc9219752ffa03b1c70d1a20cc48fd215e1b4ff32ebab7aeff04ce0"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/dataset_preparation.py",
+        "before_sha256": "6268524f708f4cd0a97175dbbab098dd09f3a789828d6dab16e1619a45fb5a84",
+        "after_sha256": "6268524f708f4cd0a97175dbbab098dd09f3a789828d6dab16e1619a45fb5a84"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/dataset_validator.py",
+        "before_sha256": "06f5da43707911d39eb8a7ccff0748e064213b6d50f7ae0286c527c588e6d46a",
+        "after_sha256": "06f5da43707911d39eb8a7ccff0748e064213b6d50f7ae0286c527c588e6d46a"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/models.py",
+        "before_sha256": "9514548f4043628e52c9432cbeaa3dca1f0dae2949d0a4e17fb774c1a8e7bd83",
+        "after_sha256": "9514548f4043628e52c9432cbeaa3dca1f0dae2949d0a4e17fb774c1a8e7bd83"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/pipeline.py",
+        "before_sha256": "16dd27ed60fbcc0b6a439575fd3aeb19a0d5d6437d581348c16d8cf96650a4b6",
+        "after_sha256": "16dd27ed60fbcc0b6a439575fd3aeb19a0d5d6437d581348c16d8cf96650a4b6"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/prompts.py",
+        "before_sha256": "2bf2f233f5bad74d33335dad4c0d3687ffc65db4477250e01e21506ddf7df02e",
+        "after_sha256": "2bf2f233f5bad74d33335dad4c0d3687ffc65db4477250e01e21506ddf7df02e"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/question_generator.py",
+        "before_sha256": "b7d8cae12efc659d76d4f26d108490a11cc85ac09b51715d98a893a4bb23432b",
+        "after_sha256": "b7d8cae12efc659d76d4f26d108490a11cc85ac09b51715d98a893a4bb23432b"
+      },
+      {
+        "path": "src/financial_intelligence/data_factory/question_recovery.py",
+        "before_sha256": "2643993af15d477b5625713f2bbe384a44ac25a0a413814067aa3b8c4e51cd83",
+        "after_sha256": "2643993af15d477b5625713f2bbe384a44ac25a0a413814067aa3b8c4e51cd83"
+      },
+      {
+        "path": "tests/test_dataset_preparation.py",
+        "before_sha256": "f53ce52b9736923dd417089f219ba1b176c8addaf55153b23fe3455dede72a6e",
+        "after_sha256": "f53ce52b9736923dd417089f219ba1b176c8addaf55153b23fe3455dede72a6e"
+      }
+    ],
+    "data_and_artifacts_file_set_unchanged": true,
+    "real_api_calls": 0,
+    "real_artifact_exports": 0,
+    "dependency_lock_check": "uv lock --check --offline passed; matplotlib declared/installed, existing locked package versions preserved"
   },
-  "real_semantic_review_calls": 0
+  "real_dataset_exports": 0,
+  "current_task_protected_files": [
+    {
+      "path": "data/processed/chunks.jsonl",
+      "before_sha256": "5d8fae31d8e2181304ca7cb38cd1e67b6153c5d2f464f905df519a4458ca1619",
+      "after_sha256": "5d8fae31d8e2181304ca7cb38cd1e67b6153c5d2f464f905df519a4458ca1619"
+    },
+    {
+      "path": "data/processed/cleaned_pages.jsonl",
+      "before_sha256": "970d6ef6c86c277d6602d11ed758cee95f63262a1e2dda10fea8425f00573547",
+      "after_sha256": "970d6ef6c86c277d6602d11ed758cee95f63262a1e2dda10fea8425f00573547"
+    },
+    {
+      "path": "data/processed/metadata.jsonl",
+      "before_sha256": "9fa3fa1314b12b1f0230a2c13a36f76d484557aaf538636fa49c52f335122efb",
+      "after_sha256": "9fa3fa1314b12b1f0230a2c13a36f76d484557aaf538636fa49c52f335122efb"
+    },
+    {
+      "path": "data/processed/pages.jsonl",
+      "before_sha256": "6a99930b8459f1d3f1a4be55455397cc39ab8fcc14c4a1559c7e158395bf84aa",
+      "after_sha256": "6a99930b8459f1d3f1a4be55455397cc39ab8fcc14c4a1559c7e158395bf84aa"
+    },
+    {
+      "path": "data/processed/qa_pairs_pilot.jsonl",
+      "before_sha256": "8ab6dbdacc26cbf52be91cfd8f77f8f988cde1bfccb743d1203c639c82cd9a8d",
+      "after_sha256": "8ab6dbdacc26cbf52be91cfd8f77f8f988cde1bfccb743d1203c639c82cd9a8d"
+    },
+    {
+      "path": "data/processed/questions_pilot.jsonl",
+      "before_sha256": "c44e2de8723dbc5ecd02475f88b040c29c0dc33cd8935d42cb16293b88679ff4",
+      "after_sha256": "c44e2de8723dbc5ecd02475f88b040c29c0dc33cd8935d42cb16293b88679ff4"
+    },
+    {
+      "path": "data/processed/full_generation/failed_answers.jsonl",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "data/processed/full_generation/failed_questions.jsonl",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "data/processed/full_generation/qa_pairs.jsonl",
+      "before_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190",
+      "after_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190"
+    },
+    {
+      "path": "data/processed/full_generation/questions.jsonl",
+      "before_sha256": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf",
+      "after_sha256": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf"
+    },
+    {
+      "path": "data/raw/2024-Annual-Report.pdf",
+      "before_sha256": "c383510ddd3de2b41374bdd69440ef3fb6101760c3e89eaf584c0093db0a15fb",
+      "after_sha256": "c383510ddd3de2b41374bdd69440ef3fb6101760c3e89eaf584c0093db0a15fb"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/answer_generator.py",
+      "before_sha256": "d33b8f435e3ef59acd3d3c2de97ca4ec85826c4d4d4cd6ea9e936b9e37345a0c",
+      "after_sha256": "d33b8f435e3ef59acd3d3c2de97ca4ec85826c4d4d4cd6ea9e936b9e37345a0c"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/answer_recovery.py",
+      "before_sha256": "40c3f4454cc9219752ffa03b1c70d1a20cc48fd215e1b4ff32ebab7aeff04ce0",
+      "after_sha256": "40c3f4454cc9219752ffa03b1c70d1a20cc48fd215e1b4ff32ebab7aeff04ce0"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/dataset_preparation.py",
+      "before_sha256": "6268524f708f4cd0a97175dbbab098dd09f3a789828d6dab16e1619a45fb5a84",
+      "after_sha256": "6268524f708f4cd0a97175dbbab098dd09f3a789828d6dab16e1619a45fb5a84"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/dataset_validator.py",
+      "before_sha256": "06f5da43707911d39eb8a7ccff0748e064213b6d50f7ae0286c527c588e6d46a",
+      "after_sha256": "06f5da43707911d39eb8a7ccff0748e064213b6d50f7ae0286c527c588e6d46a"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/models.py",
+      "before_sha256": "9514548f4043628e52c9432cbeaa3dca1f0dae2949d0a4e17fb774c1a8e7bd83",
+      "after_sha256": "9514548f4043628e52c9432cbeaa3dca1f0dae2949d0a4e17fb774c1a8e7bd83"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/pipeline.py",
+      "before_sha256": "16dd27ed60fbcc0b6a439575fd3aeb19a0d5d6437d581348c16d8cf96650a4b6",
+      "after_sha256": "16dd27ed60fbcc0b6a439575fd3aeb19a0d5d6437d581348c16d8cf96650a4b6"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/prompts.py",
+      "before_sha256": "2bf2f233f5bad74d33335dad4c0d3687ffc65db4477250e01e21506ddf7df02e",
+      "after_sha256": "2bf2f233f5bad74d33335dad4c0d3687ffc65db4477250e01e21506ddf7df02e"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/question_generator.py",
+      "before_sha256": "b7d8cae12efc659d76d4f26d108490a11cc85ac09b51715d98a893a4bb23432b",
+      "after_sha256": "b7d8cae12efc659d76d4f26d108490a11cc85ac09b51715d98a893a4bb23432b"
+    },
+    {
+      "path": "src/financial_intelligence/data_factory/question_recovery.py",
+      "before_sha256": "2643993af15d477b5625713f2bbe384a44ac25a0a413814067aa3b8c4e51cd83",
+      "after_sha256": "2643993af15d477b5625713f2bbe384a44ac25a0a413814067aa3b8c4e51cd83"
+    },
+    {
+      "path": "tests/test_dataset_preparation.py",
+      "before_sha256": "f53ce52b9736923dd417089f219ba1b176c8addaf55153b23fe3455dede72a6e",
+      "after_sha256": "f53ce52b9736923dd417089f219ba1b176c8addaf55153b23fe3455dede72a6e"
+    }
+  ]
 }
