@@ -10,7 +10,7 @@ notebooks are not part of this refactor.
 | 1 | [Document processing](01_document_processing.ipynb) | `data/raw/2024-Annual-Report.pdf`; existing processed artifacts for default inspection | `pages.jsonl`, `cleaned_pages.jsonl`, `metadata.jsonl`, `chunks.jsonl` under `data/processed/` |
 | 2 | [Question generation](02_question_generation.ipynb) | `data/processed/chunks.jsonl` | `full_generation/questions.jsonl`, `full_generation/failed_questions.jsonl` |
 | 3 | [Answer generation](03_answer_generation.ipynb) | Saved chunks and `full_generation/questions.jsonl` | `full_generation/qa_pairs.jsonl`, `full_generation/failed_answers.jsonl` |
-| 4 | [Dataset preparation](04_dataset_preparation.ipynb) | Saved chunks, final questions, final Q/A pairs | Read-only integrity, coverage, and validation reports |
+| 4 | [Dataset preparation](04_dataset_preparation.ipynb) | Saved chunks, final questions, final Q/A pairs | Review audits, validated dataset, train/golden split, statistics (all opt-in) |
 
 All `full_generation/` paths above are relative to `data/processed/`.  
 The generated dataset already exists. You can run stage 4 immediately to inspect  
@@ -106,23 +106,75 @@ generation trials, chunk-specific checkpoint replacement, and combined
 question/answer loops remain in the legacy notebook rather than executing in the  
 normal stage workflow. No historical correction is applied automatically.
 
-Stage 4 retains the existing final Dataset Quality Assurance implementation:  
-expected IDs, duplicates, per-chunk coverage, question/answer alignment, existing  
-validation, FAIL/REVIEW inspection, and category statistics. It makes no API calls.  
-Structural validation does not replace semantic review.
+Stage 4 retains the existing integrity, coverage, alignment, validation, and
+category reports. It now implements semantic inspection, manual decisions,
+validated export, a chunk-level train/test split, and reproducibility statistics.
+The small helper module `data_factory/dataset_preparation.py` reuses the existing
+models, validator, client, and atomic JSONL utilities; generation prompts and
+validation algorithms are unchanged.
 
-Markdown-only placeholders identify future semantic review, manual corrections,  
-validated export, a chunk-level 80/20 split, and reproducibility metadata. Those  
-stages are not implemented. Future path constants in `config.py` do not create  
-any files.
+Run stage 4 top to bottom with its default controls to inspect the dataset.
+It displays all flagged records with source context and evidence, plus three
+seed-42 examples per category. `INSPECT_QUESTION_ID` displays one complete record.
+The review rubric covers facts, financial values and units, reporting periods,
+answer relevance and requested format, and evidence support.
+
+The controls cell contains all opt-ins, initially `False`:
+
+| Control | Effect |
+| --- | --- |
+| `RUN_LLM_REVIEW` | Advisory structured review of the nine sampled records in two batches using `config.ANSWER_MODEL`; consumes API quota |
+| `APPLY_MANUAL_REVIEW` | Apply saved and inline `MANUAL_DECISIONS` to in-memory copies |
+| `SAVE_REVIEW_ARTIFACTS` | Save decisions and advisory reviews under `artifacts/results/`; requires manual review enabled |
+| `RUN_DATASET_EXPORT` | Write `data/datasets/validated_qa_pairs.jsonl` and `excluded_qa_pairs.jsonl` after resolving all flagged issues |
+| `RUN_SPLIT_EXPORT` | Export validated records, exclusion audit, `train.jsonl`, and `golden_test_set.jsonl` using configured paths |
+| `RUN_STATISTICS_EXPORT` | Save the current report to `artifacts/results/dataset_statistics.json`, including whether export is ready |
+| `ALLOW_OVERWRITE_EXPORTS` | Permit replacing differing preparation outputs; original checkpoints remain protected |
+| `ALLOW_REPLACE_GOLDEN_TEST` | Separately permit replacing a differing existing golden test set |
+
+After inspecting `problematic_df`, add decisions with a `question_id`, `action`
+(`accept`, `correct`, or `exclude`), and a source-based `reason`. For `correct`,
+provide a `changes` dictionary containing approved question/answer text and/or
+evidence. Examples are beside `MANUAL_DECISIONS` in the notebook. Question
+corrections also update the corresponding copied question record. IDs, categories,
+and source metadata cannot be edited. Decisions are fingerprinted against the
+original record, and stale saved approvals are rejected.
+
+Enable `APPLY_MANUAL_REVIEW`, rerun from the controls cell, and inspect the
+revalidation results. Corrected records with remaining inspected warnings need
+`approve_remaining_warnings=True`. Structural FAILs cannot be waived. REVIEW
+warnings stay in the candidate dataset and block export until explicitly accepted,
+corrected, or excluded; they are never automatic exclusions. Enable
+`SAVE_REVIEW_ARTIFACTS` to retain decisions in
+`artifacts/results/dataset_review_decisions.jsonl` and advisory results in
+`semantic_review.jsonl`. Exclusion exports include the original records and reasons.
+The original question and Q/A checkpoints are never rewritten.
+
+The seed-42 split reserves every chunk involved in an exact normalized duplicate
+question for training, then selects roughly 20% of all eligible chunks from the
+remaining chunks for testing. It checks chunk IDs, question IDs, duplicate question
+text, and record accounting. No records are dropped to remove overlap. The split
+is only a preview until review issues are resolved. Existing identical outputs
+are left untouched; differing outputs require explicit replacement flags. Writes
+are atomic per file, not a transaction across all output files. Keep the golden
+test set for evaluation only; never use it for fine-tuning.
+
+Statistics distinguish candidates, approved records, and existing exported files.
+They include review coverage, lengths, categories, split ratios, and file hashes.
+Configured model names describe the current environment; historical per-record
+generation models were not saved and cannot be reconstructed from these records.
+A sample or advisory LLM review does not establish correctness of the entire dataset.
 
 ## Verification
 
-Recovery tests use temporary files and mocked generation only. Notebook format,  
-undefined-name checks, fresh-kernel default execution, and artifact hash results  
-are recorded in `verification.json`. No real generation or recovery is run as  
-part of this refactor. The legacy notebook and existing data artifacts are  
-checked byte for byte against pre-refactor SHA-256 hashes.
+Last verified: **2026-12-08**, after implementing the remaining preparation stages.
+The earlier safe-default and insufficient-context fixes remain in place.
+
+Tests use mocked clients and temporary files. Notebook format, syntax,
+undefined-name checks, fresh-kernel default execution, and artifact hash results
+are recorded in `verification.json`. No real generation, recovery, or semantic
+review was run. All existing data files, the legacy notebook, generation prompts,
+and the validation algorithm were protected with before/after SHA-256 checks.
 
 The insufficient-context tests now match the existing bounded retry behavior:
 a grounded response after an insufficient-context response succeeds, while
@@ -131,13 +183,26 @@ persistent insufficient context exhausts the configured attempt count and raises
 still rejected before a later grounded answer is accepted. Generation code,
 prompts, and grounding rules are unchanged.
 
-The final full suite passed **114 tests**, including all pipeline and recovery
-tests. All four notebooks passed `nbformat`, syntax, undefined-name, execution
+The full suite passed **142 tests**, including 28 preparation tests and all
+existing pipeline and recovery tests. All four notebooks passed `nbformat`, syntax, undefined-name, execution
 control, and fresh-kernel safe-default checks from unrelated working directories.
 Verification blocks API clients, generation/recovery entry points, and artifact
 writers; all dataset files are also checked with before/after SHA-256 hashes.
 
-The notebook files are saved with **empty outputs and cleared execution counts**.
-Verification executes in-memory copies and does not save their runtime outputs.
-Optional generation, recovery, and document rebuilding were not exercised against
-real artifacts; their focused tests use mocked clients and temporary files.
+Stages 1-3 retain empty outputs and cleared execution counts. Stage 4 preserves
+its seven existing output blocks and their execution counts; the new preparation
+cells have empty outputs and no execution counts. Verification runs in-memory
+copies and saves no new runtime outputs to the source notebooks.
+
+The current read-only result is **4,210 pairs across 421 chunks**, with **4,168
+PASS_INITIAL_CHECKS, 42 REVIEW, and zero FAIL**. Nine category samples are selected;
+none have been semantically reviewed by this implementation run. No human decisions
+were invented. Export remains blocked by the 42 unresolved records. The preview
+split contains **3,370 training / 840 golden-test records** from **337 / 84 chunks**;
+four duplicate-question groups are kept wholly within training. No prepared dataset,
+review audit, or statistics file was written during verification.
+
+Optional API review was tested only with mocks. Manual decisions and exports were
+tested on temporary fixture data, including correction consistency, stale approval
+rejection, unresolved warnings, source protection, duplicate isolation, golden-test
+protection, and valid JSON statistics. Real financial claims still require review.
