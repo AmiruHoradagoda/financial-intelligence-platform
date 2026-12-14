@@ -1,0 +1,218 @@
+{
+  "verification_date": "2026-12-12",
+  "scope": "Self-contained Colab stage notebooks; no original notebook or datasets modified.",
+  "notebook_checks": [
+    {
+      "notebook": "01_dataset_preparation.ipynb",
+      "cells": 25,
+      "code_cells": 13,
+      "nbformat": "passed",
+      "syntax": "passed",
+      "undefined_names": "passed",
+      "saved_outputs": "empty",
+      "execution_counts": "cleared"
+    },
+    {
+      "notebook": "02_qlora_training.ipynb",
+      "cells": 29,
+      "code_cells": 15,
+      "nbformat": "passed",
+      "syntax": "passed",
+      "undefined_names": "passed",
+      "saved_outputs": "empty",
+      "execution_counts": "cleared"
+    },
+    {
+      "notebook": "03_training_analysis.ipynb",
+      "cells": 21,
+      "code_cells": 10,
+      "nbformat": "passed",
+      "syntax": "passed",
+      "undefined_names": "passed",
+      "saved_outputs": "empty",
+      "execution_counts": "cleared"
+    },
+    {
+      "notebook": "04_inference_and_diagnostics.ipynb",
+      "cells": 29,
+      "code_cells": 15,
+      "nbformat": "passed",
+      "syntax": "passed",
+      "undefined_names": "passed",
+      "saved_outputs": "empty",
+      "execution_counts": "cleared"
+    }
+  ],
+  "tests": {
+    "focused_passed": 21,
+    "full_suite_passed": 163,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_scope": [
+    "Portable configuration/run-specific paths",
+    "Single trainer and training call in notebook 02",
+    "Prompt/completion format and input preservation",
+    "Prepared JSONL/tokenizer/manifest boundary and SHA-256 checks",
+    "No silent answer truncation",
+    "Deterministic chunk/duplicate isolation for optional validation",
+    "Fresh-run overwrite protection and explicit checkpoint resume",
+    "Resume configuration mismatch rejection and larger total epoch target",
+    "Epoch/run path propagation into a stub trainer; validation-dependent save/eval settings",
+    "CPU analysis execution and plots from temporary fixture artifacts",
+    "Saved adapter configuration checked against selected run metadata"
+  ],
+  "actual_training_partition_checks": {
+    "0.0": {
+      "training_records": 3370,
+      "validation_records": 0,
+      "training_chunks": 337,
+      "validation_chunks": 0,
+      "no_chunk_overlap": true,
+      "no_normalized_question_overlap": true
+    },
+    "0.1": {
+      "training_records": 3030,
+      "validation_records": 340,
+      "training_chunks": 303,
+      "validation_chunks": 34,
+      "no_chunk_overlap": true,
+      "no_normalized_question_overlap": true
+    }
+  },
+  "copied_training_records": 3370,
+  "copied_training_sha256": "f0a70f22c43588cb227e5273e34e0f04cf025d9e5c0c5d8e6e50099f91a8d50e",
+  "original_files": [
+    {
+      "path": "data/datasets/excluded_qa_pairs.jsonl",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged": true
+    },
+    {
+      "path": "data/datasets/golden_test_set.jsonl",
+      "before_sha256": "d93f17fe98d2e51563a31a265d943a4542c8e8a713957e1033d928d28b568c09",
+      "after_sha256": "d93f17fe98d2e51563a31a265d943a4542c8e8a713957e1033d928d28b568c09",
+      "unchanged": true
+    },
+    {
+      "path": "data/datasets/qa_validation_warnings.jsonl",
+      "before_sha256": "7eeba3adf6a6f706456cccf2f51b8f012727b404277b432c9c441f0aac2b2415",
+      "after_sha256": "7eeba3adf6a6f706456cccf2f51b8f012727b404277b432c9c441f0aac2b2415",
+      "unchanged": true
+    },
+    {
+      "path": "data/datasets/train.jsonl",
+      "before_sha256": "f0a70f22c43588cb227e5273e34e0f04cf025d9e5c0c5d8e6e50099f91a8d50e",
+      "after_sha256": "f0a70f22c43588cb227e5273e34e0f04cf025d9e5c0c5d8e6e50099f91a8d50e",
+      "unchanged": true
+    },
+    {
+      "path": "data/datasets/validated_qa_pairs.jsonl",
+      "before_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190",
+      "after_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/chunks.jsonl",
+      "before_sha256": "5d8fae31d8e2181304ca7cb38cd1e67b6153c5d2f464f905df519a4458ca1619",
+      "after_sha256": "5d8fae31d8e2181304ca7cb38cd1e67b6153c5d2f464f905df519a4458ca1619",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/cleaned_pages.jsonl",
+      "before_sha256": "970d6ef6c86c277d6602d11ed758cee95f63262a1e2dda10fea8425f00573547",
+      "after_sha256": "970d6ef6c86c277d6602d11ed758cee95f63262a1e2dda10fea8425f00573547",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/metadata.jsonl",
+      "before_sha256": "9fa3fa1314b12b1f0230a2c13a36f76d484557aaf538636fa49c52f335122efb",
+      "after_sha256": "9fa3fa1314b12b1f0230a2c13a36f76d484557aaf538636fa49c52f335122efb",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/pages.jsonl",
+      "before_sha256": "6a99930b8459f1d3f1a4be55455397cc39ab8fcc14c4a1559c7e158395bf84aa",
+      "after_sha256": "6a99930b8459f1d3f1a4be55455397cc39ab8fcc14c4a1559c7e158395bf84aa",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/qa_pairs_pilot.jsonl",
+      "before_sha256": "8ab6dbdacc26cbf52be91cfd8f77f8f988cde1bfccb743d1203c639c82cd9a8d",
+      "after_sha256": "8ab6dbdacc26cbf52be91cfd8f77f8f988cde1bfccb743d1203c639c82cd9a8d",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/questions_pilot.jsonl",
+      "before_sha256": "c44e2de8723dbc5ecd02475f88b040c29c0dc33cd8935d42cb16293b88679ff4",
+      "after_sha256": "c44e2de8723dbc5ecd02475f88b040c29c0dc33cd8935d42cb16293b88679ff4",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/full_generation/failed_answers.jsonl",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/full_generation/failed_questions.jsonl",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/full_generation/qa_pairs.jsonl",
+      "before_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190",
+      "after_sha256": "c004b1e31c43df2b0356c2a63b4d556fd6b7926b0c462822eea4af24758f1190",
+      "unchanged": true
+    },
+    {
+      "path": "data/processed/full_generation/questions.jsonl",
+      "before_sha256": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf",
+      "after_sha256": "d01fd61874f078dd3086fde8e72892c531efe13280a8d98e5dc8000de2ef3dbf",
+      "unchanged": true
+    },
+    {
+      "path": "data/raw/2024-Annual-Report.pdf",
+      "before_sha256": "c383510ddd3de2b41374bdd69440ef3fb6101760c3e89eaf584c0093db0a15fb",
+      "after_sha256": "c383510ddd3de2b41374bdd69440ef3fb6101760c3e89eaf584c0093db0a15fb",
+      "unchanged": true
+    },
+    {
+      "path": "artifacts/results/dataset_statistics.json",
+      "before_sha256": "f1e993aa71d4107c1d1bff28adf79922f0ea7e92ad7622059cd00edfcc688ed7",
+      "after_sha256": "f1e993aa71d4107c1d1bff28adf79922f0ea7e92ad7622059cd00edfcc688ed7",
+      "unchanged": true
+    },
+    {
+      "path": "notebooks/02_finetuning_intern.ipynb",
+      "before_sha256": "0f08ad05946b9aa24a74f46a063eed167f4b06e0bb8ce045e1ea20f2813c0ffb",
+      "after_sha256": "0f08ad05946b9aa24a74f46a063eed167f4b06e0bb8ce045e1ea20f2813c0ffb",
+      "unchanged": true
+    }
+  ],
+  "original_data_and_artifacts_file_set_unchanged": true,
+  "original_notebook_byte_for_byte_unchanged": true,
+  "real_training_calls": 0,
+  "real_inference_calls": 0,
+  "model_or_tokenizer_downloads": 0,
+  "colab_drive_mounts": 0,
+  "pip_installs": 0,
+  "limitations": [
+    "No real Colab/GPU execution, model loading, trainer run, or inference was performed.",
+    "Training stack versions are retained from the original notebook; compatibility with the chosen Colab runtime still needs a live GPU check.",
+    "Training configuration uses stubbed trainer classes in tests; no training quality or memory-fit claim is made.",
+    "Golden test data is intentionally excluded from the package; diagnostics are not final held-out evaluation."
+  ],
+  "artifact_import": {
+    "manifest": "artifacts/results/run_01/artifact_import.json",
+    "epochs": 1,
+    "global_steps": 843,
+    "training_records": 3370,
+    "actual_imported_report_cpu_analysis": "passed on temporary copy",
+    "full_checkpoint_files_copied": true,
+    "gpu_inference_tested": false,
+    "legacy_prepared_files_available": false
+  }
+}

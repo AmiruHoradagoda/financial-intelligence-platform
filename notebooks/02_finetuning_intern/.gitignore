@@ -1,0 +1,7 @@
+# Generated prepared data and run artifacts stay on Drive, not in source control.
+data/prepared/
+artifacts/adapters/*
+artifacts/checkpoints/*
+artifacts/results/*
+artifacts/plots/*
+.ipynb_checkpoints/

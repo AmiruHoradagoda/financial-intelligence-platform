@@ -117,15 +117,15 @@ The golden test set is reserved exclusively for evaluation.
 
 [data/datasets/](../../data/datasets/)
 
-- [validated_qa_pairs.jsonl](../../data/datasets/validated_qa_pairs.jsonl)
-- [train.jsonl](../../data/datasets/train.jsonl)
-- [golden_test_set.jsonl](../../data/datasets/golden_test_set.jsonl)
-- [qa_validation_warnings.jsonl](../../data/datasets/qa_validation_warnings.jsonl)
-- [excluded_qa_pairs.jsonl](../../data/datasets/excluded_qa_pairs.jsonl)
+*   [validated\_qa\_pairs.jsonl](../../data/datasets/validated_qa_pairs.jsonl)
+*   [train.jsonl](../../data/datasets/train.jsonl)
+*   [golden\_test\_set.jsonl](../../data/datasets/golden_test_set.jsonl)
+*   [qa\_validation\_warnings.jsonl](../../data/datasets/qa_validation_warnings.jsonl)
+*   [excluded\_qa\_pairs.jsonl](../../data/datasets/excluded_qa_pairs.jsonl)
 
 [artifacts/results/](../../artifacts/results/)
 
-- [dataset_statistics.json](../../artifacts/results/dataset_statistics.json)
+*   [dataset\_statistics.json](../../artifacts/results/dataset_statistics.json)
 
 SHA-256 hashes support artifact integrity and reproducibility.
 

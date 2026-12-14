@@ -41,3 +41,39 @@ ANSWER_MODEL = os.getenv(
     "ANSWER_MODEL",
     "gemini-3.5-flash-lite",
 )
+
+
+
+# ===================================
+
+RAG_CONFIG = {
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "embedding_dimensions": 384,
+
+    "reranker_model": (
+        "cross-encoder/ms-marco-MiniLM-L6-v2"
+    ),
+
+    "generation_model": (
+        "meta-llama/Llama-3.1-8B-Instruct"
+    ),
+
+    "collection_name": "UberAnnualReport2024",
+
+    "dense_top_k": 20,
+    "bm25_top_k": 20,
+
+    "rrf_k": 60,
+    "fusion_top_k": 20,
+
+    "rerank_top_k": 5,
+
+    "max_new_tokens": 512,
+    "do_sample": False,
+
+    "embedding_device": "cpu",
+    "reranker_device": "cpu",
+    "generation_device": "cuda",
+
+    "seed": 42,
+}
