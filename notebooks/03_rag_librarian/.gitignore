@@ -1,0 +1,17 @@
+# Generated embeddings, reports, plots, and import backups.
+/artifacts/
+
+# Derived documents and the local copy of the held-out evaluation dataset.
+# Keep data/chunks.jsonl available as the notebook's source input.
+/data/prepared_documents.jsonl
+/data/golden_test_set.jsonl
+
+# Local Embedded Weaviate storage and downloaded binaries.
+/weaviate_data/
+/weaviate_binary/
+
+# Runtime caches.
+.cache/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
